@@ -1544,47 +1544,45 @@ function drawCostumePreview(canvas, c, scale = 1) {
   g.save();
   g.setTransform(scale, 0, 0, scale, 0, 0);
   g.clearRect(0, 0, 88, 56);
-  const body = c.body[1];
   const head = c.head[1];
   const outline = c.outline;
   if (c.glow) {
     g.save();
     g.shadowColor = c.glow;
-    g.shadowBlur = 14;
+    g.shadowBlur = 12;
   }
   g.lineCap = 'round'; g.lineJoin = 'round';
-  // S-образная крупная змейка
-  const pts = [[8, 38], [16, 46], [28, 48], [40, 44], [46, 34], [50, 24], [44, 16], [34, 12], [26, 16], [30, 26]];
-  // хвост справа -> голова слева, крупно
-  const bodyPts = [[62, 26], [56, 18], [44, 14], [34, 22], [38, 34], [50, 38], [62, 32], [72, 24]];
-  function shape(p) {
-    g.beginPath(); g.moveTo(p[0][0], p[0][1]);
-    for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]);
-  }
-  shape(bodyPts);
+  // Плавная S-змейка без самопересечения: хвост слева снизу -> голова справа сверху
+  const bodyPts = [[9, 42], [20, 45], [32, 42], [42, 35], [51, 26], [61, 20], [71, 21]];
+  const shape = () => {
+    g.beginPath();
+    g.moveTo(bodyPts[0][0], bodyPts[0][1]);
+    for (let i = 1; i < bodyPts.length; i++) g.lineTo(bodyPts[i][0], bodyPts[i][1]);
+  };
+  shape();
   g.strokeStyle = outline; g.lineWidth = 16; g.stroke();
-  // градиент тела
-  const grad = g.createLinearGradient(14, 14, 72, 48);
+  shape();
+  const grad = g.createLinearGradient(9, 45, 71, 20);
   grad.addColorStop(0, c.body[0]);
   grad.addColorStop(0.5, c.body[1]);
   grad.addColorStop(1, c.body[2]);
-  shape(bodyPts);
   g.strokeStyle = grad; g.lineWidth = 12; g.stroke();
-  // узор
+  // узор (обрезаем по телу)
   if (c.pattern) {
     g.save();
-    shape(bodyPts);
+    shape();
     g.lineWidth = 12; g.stroke(); g.clip();
     const pd = c.pattern;
-    const dark = pd === 'zebra' || pd === 'bee' || pd === 'candy' || pd === 'neonstripes' ? 'rgba(20,20,20,0.9)' :
+    const stripe = pd === 'zebra' || pd === 'bee' || pd === 'candy' || pd === 'neonstripes' || pd === 'tiger';
+    const dark = stripe ? 'rgba(20,20,20,0.9)' :
       (pd === 'spots' || pd === 'leopard' || pd === 'cow') ? 'rgba(40,30,20,0.85)' :
       (pd === 'stars' || pd === 'galaxy' || pd === 'alien') ? '#fff' : outline;
-    for (let i = 0; i < bodyPts.length - 1; i += 1) {
+    for (let i = 0; i < bodyPts.length - 1; i++) {
       const p0 = bodyPts[i], p1 = bodyPts[i + 1];
       const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
       const len = Math.hypot(dx, dy) || 1;
       const nx = -dy / len, ny = dx / len;
-      if (pd === 'zebra' || pd === 'bee' || pd === 'candy' || pd === 'neonstripes') {
+      if (stripe) {
         g.fillStyle = dark;
         g.beginPath();
         g.moveTo(p0[0] + nx * 3.5, p0[1] + ny * 3.5);
@@ -1599,17 +1597,17 @@ function drawCostumePreview(canvas, c, scale = 1) {
     }
     g.restore();
   }
-  // голова
+  // голова справа на конце тела
   const hp = bodyPts[bodyPts.length - 1];
   g.fillStyle = outline;
-  g.beginPath(); g.arc(hp[0] + 4, hp[1], 9, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(hp[0] + 3, hp[1] - 1, 10, 0, Math.PI * 2); g.fill();
   g.fillStyle = head;
-  g.beginPath(); g.arc(hp[0] + 4, hp[1], 7, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(hp[0] + 3, hp[1] - 1, 8, 0, Math.PI * 2); g.fill();
   // глаза
   g.fillStyle = '#fff';
-  g.beginPath(); g.arc(hp[0] + 6, hp[1] - 2.5, 2.2, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(hp[0] + 6, hp[1] - 4, 2.4, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#111';
-  g.beginPath(); g.arc(hp[0] + 6.8, hp[1] - 2.5, 1.1, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(hp[0] + 6.8, hp[1] - 4, 1.2, 0, Math.PI * 2); g.fill();
   if (c.glow) g.restore();
   g.restore();
 }
