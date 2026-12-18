@@ -1496,8 +1496,13 @@ function renderShop() {
     card.dataset.id = c.id;
 
     const preview = document.createElement('canvas');
-    preview.width = 60; preview.height = 40;
-    drawCostumePreview(preview, c);
+    const pScale = (window.devicePixelRatio || 1);
+    preview.width = 66 * pScale; preview.height = 44 * pScale;
+    preview.style.width = '66px'; preview.style.height = '44px';
+    drawCostumePreview(preview, c, pScale);
+    const wrap = document.createElement('div');
+    wrap.className = 'preview-wrap';
+    wrap.appendChild(preview);
     const name = document.createElement('div');
     name.className = 'shop-name';
     name.textContent = c.name;
@@ -1511,7 +1516,7 @@ function renderShop() {
       price.innerHTML = '🪙 ' + c.price;
       if (c.cat === 'legendary') price.classList.add('legend');
     }
-    card.appendChild(preview);
+    card.appendChild(wrap);
     card.appendChild(name);
     card.appendChild(price);
 
@@ -1534,9 +1539,11 @@ function renderShop() {
   });
 }
 
-function drawCostumePreview(canvas, c) {
+function drawCostumePreview(canvas, c, scale = 1) {
   const g = canvas.getContext('2d');
-  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.save();
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.clearRect(0, 0, 60, 40);
   const body = c.body[1];
   const head = c.head[1];
   const outline = c.outline;
@@ -1567,6 +1574,7 @@ function drawCostumePreview(canvas, c) {
   g.fillStyle = '#fff'; g.beginPath(); g.arc(pts[4][0]+1, pts[4][1]-2, 1.6, 0, Math.PI*2); g.fill();
   g.fillStyle = '#111'; g.beginPath(); g.arc(pts[4][0]+1.6, pts[4][1]-2, 0.8, 0, Math.PI*2); g.fill();
   if (c.glow) g.restore();
+  g.restore();
 }
 
 shopBtn.addEventListener('click', () => {
