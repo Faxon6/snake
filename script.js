@@ -1,0 +1,1288 @@
+// ==================== ЭЛЕМЕНТЫ ====================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const lengthEl = document.getElementById('length');
+const applesEl = document.getElementById('apples');
+const comboEl = document.getElementById('combo-el');
+const comboMultEl = document.getElementById('combo-mult');
+const aiScoreWrap = document.getElementById('ai-score-wrap');
+const aiScoreEl = document.getElementById('ai-score');
+const gameOverEl = document.getElementById('game-over');
+const gameOverTitle = document.getElementById('game-over-title');
+const finalScoreEl = document.getElementById('final-score');
+const newRecordEl = document.getElementById('new-record');
+const restartBtn = document.getElementById('restart');
+const exitToMenuBtn = document.getElementById('exit-to-menu');
+const pauseBtn = document.getElementById('pause-btn');
+const wallsBtn = document.getElementById('walls-btn');
+const pauseScreen = document.getElementById('pause-screen');
+const resumeBtn = document.getElementById('resume-btn');
+const startBtn = document.getElementById('start-btn');
+const menuBtn = document.getElementById('menu-btn');
+const themeBtn = document.getElementById('theme-btn');
+const settingsBtn = document.getElementById('settings-btn');
+const mainMenu = document.getElementById('main-menu');
+const deviceScreen = document.getElementById('device-screen');
+const deviceContinueBtn = document.getElementById('device-continue');
+const settingsModal = document.getElementById('settings-modal');
+const closeSettings = document.getElementById('close-settings');
+const confirmExit = document.getElementById('confirm-exit');
+const confirmExitYes = document.getElementById('confirm-exit-yes');
+const confirmExitNo = document.getElementById('confirm-exit-no');
+const musicVolInput = document.getElementById('music-volume');
+const sfxVolInput = document.getElementById('sfx-volume');
+const musicToggle = document.getElementById('music-toggle');
+const sfxToggle = document.getElementById('sfx-toggle');
+const stepToggle = document.getElementById('step-toggle');
+const voiceToggle = document.getElementById('voice-toggle');
+const mobileToggle = document.getElementById('mobile-toggle');
+const customMusicInput = document.getElementById('custom-music');
+const musicNameEl = document.getElementById('music-name');
+const achToast = document.getElementById('achievement-toast');
+const achUl = document.getElementById('achievements-ul');
+const fieldChoiceGroup = document.getElementById('field-choice-group');
+const hintText = document.getElementById('hint-text');
+const gameContainer = document.querySelector('.game-container');
+
+// ==================== КАСТОМНЫЕ СЕЛЕКТЫ ====================
+function setupGlassSelect(selectEl) {
+  const trigger = selectEl.querySelector('.glass-select-trigger');
+  const valueEl = selectEl.querySelector('.glass-select-value');
+  const options = selectEl.querySelectorAll('.glass-select-option');
+  return {
+    el: selectEl, trigger, valueEl, options,
+    close: () => selectEl.classList.remove('open'),
+    setValue(v, label) {
+      selectEl.dataset.value = v;
+      valueEl.textContent = label;
+      options.forEach(o => o.classList.toggle('selected', o.dataset.value === v));
+    }
+  };
+}
+
+const skinSel = setupGlassSelect(document.getElementById('skin-select'));
+const voiceSel = setupGlassSelect(document.getElementById('voice-select'));
+
+const SKIN_NAMES = { green: 'Зелёная', blue: 'Синяя', rainbow: 'Радужная', neon: 'Неон' };
+const VOICE_NAMES = { female: 'Женский', male: 'Мужской' };
+
+function bindGlassSelect(sel, onChange) {
+  sel.trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sel.el.classList.toggle('open');
+  });
+  sel.options.forEach(opt => {
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sel.setValue(opt.dataset.value, opt.textContent);
+      sel.close();
+      onChange(opt.dataset.value);
+    });
+  });
+}
+
+document.addEventListener('click', () => {
+  skinSel.close();
+  voiceSel.close();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    skinSel.close();
+    voiceSel.close();
+    if (!confirmExit.classList.contains('hidden')) hideConfirmExit();
+  }
+});
+
+// ==================== КОНСТАНТЫ ====================
+const CELL = 20;
+const CANVAS_W = 400;
+const CANVAS_H = 400;
+const RACE_TARGET = 20;
+
+function getFoodCount() {
+  return fieldSize === 'large' ? 10 : 1;
+}
+
+// ==================== УСТРОЙСТВО ====================
+let deviceMode = sessionStorage.getItem('snake-device') || null;
+
+function applyDeviceMode() {
+  document.body.classList.remove('mode-desktop', 'mode-mobile');
+  if (deviceMode === 'mobile') {
+    document.body.classList.add('mode-mobile');
+    hintText.textContent = 'Свайпы по полю или стрелки внизу · ☰ — меню';
+    mobileToggle.checked = true;
+  } else {
+    document.body.classList.add('mode-desktop');
+    hintText.textContent = 'Стрелки / WASD · Пробел — пауза · ☰ — меню';
+    mobileToggle.checked = false;
+  }
+}
+
+let selectedDevice = null;
+document.querySelectorAll('.device-choice').forEach(ch => {
+  ch.addEventListener('click', () => {
+    document.querySelectorAll('.device-choice').forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    selectedDevice = ch.dataset.device;
+    deviceContinueBtn.disabled = false;
+  });
+});
+
+deviceContinueBtn.addEventListener('click', () => {
+  if (!selectedDevice) return;
+  deviceMode = selectedDevice;
+  sessionStorage.setItem('snake-device', deviceMode);
+  applyDeviceMode();
+  deviceScreen.classList.add('hidden');
+  mainMenu.classList.remove('hidden');
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+});
+
+mobileToggle.addEventListener('change', () => {
+  deviceMode = mobileToggle.checked ? 'mobile' : 'desktop';
+  sessionStorage.setItem('snake-device', deviceMode);
+  applyDeviceMode();
+});
+
+// ==================== СОСТОЯНИЕ ====================
+let worldCols = 20;
+let worldRows = 20;
+let fieldSize = sessionStorage.getItem('snake-field') || 'small';
+let gameMode = sessionStorage.getItem('snake-mode') || 'normal';
+
+let snake;
+let aiSnake;
+let direction;
+let nextDirection;
+let aiDirection;
+let aiNextDirection;
+let aiScore;
+let aiAlive;
+let aiThinkTimer = 0;
+
+let foods = [];
+let score;
+let gameOver;
+let paused;
+let wrapWalls;
+let started;
+let combo;
+let comboMultiplier;
+let applesEaten;
+let gameSpeed = 120;
+let loopId;
+let lastTickTime = 0;
+let tickProgress = 0;
+let prevSnake = null;
+let prevAiSnake = null;
+let particles = [];
+let animationId = null;
+let lastFrameTime = 0;
+let bestScore = Number(localStorage.getItem('snake-best') || 0);
+
+let cameraX = 0;
+let cameraY = 0;
+let stars = [];
+
+let settings = {
+  skin: localStorage.getItem('snake-skin') || 'green',
+  theme: localStorage.getItem('snake-theme') || 'dark',
+  musicVolume: Number(localStorage.getItem('snake-music-vol') || 30),
+  sfxVolume: Number(localStorage.getItem('snake-sfx-vol') || 60),
+  musicOn: localStorage.getItem('snake-music-on') !== 'false',
+  sfxOn: localStorage.getItem('snake-sfx-on') !== 'false',
+  stepOn: localStorage.getItem('snake-step-on') === 'true',
+  voiceOn: localStorage.getItem('snake-voice-on') === 'true',
+  voiceGender: localStorage.getItem('snake-voice-gender') || 'female'
+};
+
+const SKINS = {
+  green: { body: ['#58d68d', '#2ecc71', '#27ae60'], outline: '#145a32', head: ['#7de2a3', '#2ecc71', '#229954'] },
+  blue: { body: ['#5dade2', '#3498db', '#2874a6'], outline: '#0e3d5c', head: ['#85c1e9', '#3498db', '#2e86c1'] },
+  rainbow: { body: ['#ff6b6b', '#feca57', '#48dbfb'], outline: '#2c3e50', head: ['#ff9ff3', '#feca57', '#48dbfb'] },
+  neon: { body: ['#00ff88', '#00cc66', '#009944'], outline: '#003311', head: ['#66ffaa', '#00ff88', '#00cc66'] }
+};
+
+const AI_SKIN = { body: ['#c39bff', '#9b59b6', '#7d3c98'], outline: '#2e0e42', head: ['#d7b3ff', '#9b59b6', '#7d3c98'] };
+
+const APPLE_PATTERN = [
+  ['.', '.', '.', '.', 'S', 'S', '.', '.', '.', '.'],
+  ['.', '.', '.', '.', 'S', 'S', '.', 'L', 'L', '.'],
+  ['.', '.', '.', 'R', 'R', 'R', 'L', 'L', 'L', '.'],
+  ['.', '.', 'R', 'W', 'R', 'R', 'R', 'R', 'R', '.'],
+  ['.', 'R', 'W', 'W', 'R', 'R', 'R', 'R', 'D', '.'],
+  ['.', 'R', 'W', 'R', 'R', 'R', 'R', 'R', 'D', '.'],
+  ['.', 'R', 'R', 'R', 'R', 'R', 'R', 'R', 'D', '.'],
+  ['.', 'R', 'R', 'R', 'R', 'R', 'R', 'D', 'D', '.'],
+  ['.', '.', 'R', 'R', 'R', 'R', 'D', 'D', '.', '.'],
+  ['.', '.', '.', 'R', 'R', 'R', 'D', '.', '.', '.']
+];
+
+const APPLE_COLORS = { 'S': '#6d4c41', 'L': '#7cb342', 'W': '#ff8a80', 'R': '#e53935', 'D': '#b71c1c' };
+
+const FOOD_TYPES = {
+  apple: { score: 1, colors: APPLE_COLORS, pattern: APPLE_PATTERN, lifetime: Infinity, weight: 62, sound: { freq: 660, dur: 0.1, wave: 'sine' } },
+  golden: { score: 5, colors: { 'S':'#b8860b','L':'#ffd700','W':'#fffacd','R':'#ffb300','D':'#cc8800' }, pattern: APPLE_PATTERN, lifetime: 5000, weight: 16, sound: { freq: 880, dur: 0.15, wave: 'sine', follow: { freq: 1100, dur: 0.15 } } },
+  rotten: { score: -1, colors: { 'S':'#3e2723','L':'#5d4037','W':'#8d6e63','R':'#6d4c41','D':'#3e2723' }, pattern: APPLE_PATTERN, lifetime: 4000, weight: 10, sound: { freq: 150, dur: 0.2, wave: 'sawtooth' } },
+  teleport: { score: 1, colors: { 'S':'#4a148c','L':'#e1bee7','W':'#f3e5f5','R':'#ba68c8','D':'#6a1b9a' }, pattern: APPLE_PATTERN, lifetime: 6000, weight: 5, sound: { freq: 500, dur: 0.1, wave: 'triangle', follow: { freq: 2000, dur: 0.15 } } }
+};
+
+const ACHIEVEMENTS = [
+  { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', check: s => s >= 1 },
+  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', check: s => s >= 10 },
+  { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', check: s => s >= 25 },
+  { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', check: s => s >= 50 },
+  { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', check: s => s >= 100 },
+  { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', check: (s, len) => len >= 10 },
+  { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', check: (s, len) => len >= 20 },
+  { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', check: (s, len, ev) => ev && ev.type === 'golden' },
+  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', check: (s, len, ev) => ev && ev.type === 'race_win' },
+  { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', check: (s, len, ev) => ev && ev.type === 'survive' }
+];
+
+let unlockedAchievements = JSON.parse(localStorage.getItem('snake-achievements') || '[]');
+let survivorTimer = null;
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let musicGain = null, sfxGain = null, bgMusicPlaying = false, customAudio = null, melodyIndex = 0, melodyTimer = null;
+
+function initAudio() {
+  musicGain = audioCtx.createGain();
+  musicGain.gain.value = settings.musicVolume / 100;
+  musicGain.connect(audioCtx.destination);
+  sfxGain = audioCtx.createGain();
+  sfxGain.gain.value = settings.sfxVolume / 100;
+  sfxGain.connect(audioCtx.destination);
+}
+
+function playSfx(freq, duration, type = 'sine') {
+  if (!settings.sfxOn) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(sfxGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function vibrate(pattern) {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+}
+
+function playStepSound() {
+  if (!settings.stepOn || !settings.sfxOn) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 220;
+  gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+  osc.connect(gain);
+  gain.connect(sfxGain);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.05);
+}
+
+const MELODY = [262, 330, 392, 330, 262, 330, 392, 494];
+function startBgMusic() {
+  if (bgMusicPlaying || !settings.musicOn || customAudio) return;
+  bgMusicPlaying = true;
+  playNextNote();
+  function playNextNote() {
+    if (!bgMusicPlaying) return;
+    const freq = MELODY[melodyIndex % MELODY.length];
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+    osc.connect(gain); gain.connect(musicGain);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+    melodyIndex++;
+    melodyTimer = setTimeout(playNextNote, 500);
+  }
+}
+function stopBgMusic() {
+  bgMusicPlaying = false;
+  if (melodyTimer) clearTimeout(melodyTimer);
+}
+
+let voiceRu = null;
+function initVoice() {
+  if (!('speechSynthesis' in window)) return;
+  function pick() {
+    const voices = speechSynthesis.getVoices();
+    const ru = voices.filter(v => v.lang.startsWith('ru'));
+    if (ru.length === 0) { voiceRu = null; return; }
+    const female = ru.find(v => /female|ирина|alena|milena|татьян/i.test(v.name));
+    const male = ru.find(v => /male|дмитрий|pavel|юрий/i.test(v.name));
+    if (settings.voiceGender === 'female') voiceRu = female || ru[0];
+    else voiceRu = male || ru[ru.length - 1];
+  }
+  pick();
+  speechSynthesis.onvoiceschanged = pick;
+}
+
+function speak(text) {
+  if (!settings.voiceOn || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ru-RU';
+  if (voiceRu) u.voice = voiceRu;
+  u.volume = 0.8;
+  u.rate = 1;
+  speechSynthesis.speak(u);
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+function wx(gx) { return (gx - cameraX) * CELL; }
+function wy(gy) { return (gy - cameraY) * CELL; }
+
+function init() {
+  if (fieldSize === 'large') {
+    worldCols = 63; worldRows = 63;
+  } else {
+    worldCols = 20; worldRows = 20;
+  }
+
+  const startX = Math.floor(worldCols / 2);
+  const startY = Math.floor(worldRows / 2);
+
+  snake = [
+    { x: startX, y: startY },
+    { x: startX - 1, y: startY },
+    { x: startX - 2, y: startY }
+  ];
+  prevSnake = snake.map(s => ({ ...s }));
+  direction = { x: 1, y: 0 };
+  nextDirection = { x: 1, y: 0 };
+
+  if (gameMode === 'race') {
+    aiSnake = [
+      { x: startX, y: startY + 5 },
+      { x: startX - 1, y: startY + 5 },
+      { x: startX - 2, y: startY + 5 }
+    ];
+    prevAiSnake = aiSnake.map(s => ({ ...s }));
+    aiDirection = { x: 1, y: 0 };
+    aiNextDirection = { x: 1, y: 0 };
+    aiScore = 0;
+    aiAlive = true;
+    aiThinkTimer = 0;
+    aiScoreWrap.classList.remove('hidden');
+    aiScoreEl.textContent = 0;
+  } else {
+    aiSnake = null;
+    prevAiSnake = null;
+    aiAlive = false;
+    aiScoreWrap.classList.add('hidden');
+  }
+
+  score = 0; gameOver = false; paused = false; wrapWalls = false; started = false;
+  combo = 0; comboMultiplier = 1; applesEaten = 0;
+
+  scoreEl.textContent = score;
+  applesEl.textContent = 0;
+  lengthEl.textContent = snake.length;
+  gameOverEl.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  pauseBtn.textContent = '⏸';
+  wallsBtn.classList.remove('active');
+  particles = [];
+  foods = [];
+
+  stars = [];
+  const starCount = fieldSize === 'large' ? 120 : 30;
+  for (let i = 0; i < starCount; i++) {
+    stars.push({
+      x: Math.random() * worldCols * CELL,
+      y: Math.random() * worldRows * CELL,
+      r: 0.5 + Math.random() * 1.5,
+      speed: 0.02 + Math.random() * 0.05,
+      alpha: 0.2 + Math.random() * 0.5
+    });
+  }
+
+  const needCam = worldCols > CANVAS_W / CELL || worldRows > CANVAS_H / CELL;
+  if (needCam) {
+    const head = snake[0];
+    const visibleCols = CANVAS_W / CELL;
+    const visibleRows = CANVAS_H / CELL;
+    const targetCamX = head.x + 0.5 - visibleCols / 2;
+    const targetCamY = head.y + 0.5 - visibleRows / 2;
+    // Стартуем чуть ниже-правее цели, чтобы камера красиво "подъехала" к змейке
+    cameraX = Math.max(0, Math.min(worldCols - visibleCols, targetCamX)) - 4;
+    cameraY = Math.max(0, Math.min(worldRows - visibleRows, targetCamY)) + 4;
+  } else {
+    cameraX = 0; cameraY = 0;
+  }
+
+  fillFoods();
+
+  tickProgress = 0;
+  lastTickTime = performance.now();
+
+  if (loopId) clearInterval(loopId);
+  loopId = null;
+
+  if (animationId) cancelAnimationFrame(animationId);
+  lastFrameTime = performance.now();
+  animationId = requestAnimationFrame(renderLoop);
+}
+
+function updateCamera(snap = false) {
+  if (!snake || snake.length === 0) return;
+  const visibleCols = CANVAS_W / CELL;
+  const visibleRows = CANVAS_H / CELL;
+  if (worldCols <= visibleCols && worldRows <= visibleRows) {
+    cameraX = 0; cameraY = 0; return;
+  }
+  const head = snake[0];
+  const targetCamX = head.x + 0.5 - visibleCols / 2;
+  const targetCamY = head.y + 0.5 - visibleRows / 2;
+  const clampedX = Math.max(0, Math.min(worldCols - visibleCols, targetCamX));
+  const clampedY = Math.max(0, Math.min(worldRows - visibleRows, targetCamY));
+  if (snap) { cameraX = clampedX; cameraY = clampedY; }
+  else { cameraX = lerp(cameraX, clampedX, 0.15); cameraY = lerp(cameraY, clampedY, 0.15); }
+}
+
+function startGame() {
+  started = true;
+  mainMenu.classList.add('hidden');
+  if (settings.musicOn) {
+    if (customAudio) customAudio.play().catch(() => {});
+    else startBgMusic();
+  }
+  if (loopId) clearInterval(loopId);
+  loopId = setInterval(tick, gameSpeed);
+  lastTickTime = performance.now();
+  if (survivorTimer) clearTimeout(survivorTimer);
+  survivorTimer = setTimeout(() => {
+    if (started && !gameOver) unlockAchievement('survivor', { type: 'survive' });
+  }, 120000);
+}
+
+function pickFoodType() {
+  const types = Object.entries(FOOD_TYPES);
+  const totalWeight = types.reduce((sum, [, t]) => sum + t.weight, 0);
+  let r = Math.random() * totalWeight;
+  for (const [name, t] of types) {
+    if (r < t.weight) return name;
+    r -= t.weight;
+  }
+  return 'apple';
+}
+
+function isCellFree(x, y) {
+  if (snake.some(seg => seg.x === x && seg.y === y)) return false;
+  if (aiSnake && aiSnake.some(seg => seg.x === x && seg.y === y)) return false;
+  if (foods.some(f => f.x === x && f.y === y)) return false;
+  return true;
+}
+
+function createFood() {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const x = Math.floor(Math.random() * worldCols);
+    const y = Math.floor(Math.random() * worldRows);
+    if (isCellFree(x, y)) {
+      const type = pickFoodType();
+      const lifetime = FOOD_TYPES[type].lifetime;
+      return { x, y, type, spawnTime: Date.now(), expireTime: lifetime === Infinity ? Infinity : Date.now() + lifetime };
+    }
+  }
+  return null;
+}
+
+function fillFoods() {
+  const needed = getFoodCount();
+  while (foods.length < needed) {
+    const f = createFood();
+    if (!f) break;
+    foods.push(f);
+  }
+}
+function spawnOneFood() {
+  const f = createFood();
+  if (f) foods.push(f);
+}
+
+function aiChooseDirection() {
+  if (!aiSnake || aiSnake.length === 0) return;
+  const head = aiSnake[0];
+  let best = null, bestDist = Infinity;
+  for (const f of foods) {
+    const d = Math.abs(f.x - head.x) + Math.abs(f.y - head.y);
+    if (d < bestDist) { bestDist = d; best = f; }
+  }
+  const target = best || { x: head.x + aiDirection.x * 5, y: head.y + aiDirection.y * 5 };
+  const candidates = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]
+    .filter(d => !(d.x === -aiDirection.x && d.y === -aiDirection.y));
+  let bestDir = null, bestScore = -Infinity;
+  for (const d of candidates) {
+    const nx = head.x + d.x, ny = head.y + d.y;
+    if (!wrapWalls && (nx < 0 || nx >= worldCols || ny < 0 || ny >= worldRows)) continue;
+    if (aiSnake.some(seg => seg.x === nx && seg.y === ny)) continue;
+    if (snake.some(seg => seg.x === nx && seg.y === ny)) continue;
+    const dist = Math.abs(target.x - nx) + Math.abs(target.y - ny);
+    if (-dist > bestScore) { bestScore = -dist; bestDir = d; }
+  }
+  if (bestDir) aiNextDirection = bestDir;
+}
+
+function tick() {
+  if (paused || gameOver || !started) return;
+
+  let expired = false;
+  for (let i = foods.length - 1; i >= 0; i--) {
+    if (foods[i].expireTime !== Infinity && Date.now() > foods[i].expireTime) {
+      foods.splice(i, 1);
+      expired = true;
+    }
+  }
+  if (expired) {
+    while (foods.length < getFoodCount()) {
+      const f = createFood();
+      if (!f) break;
+      foods.push(f);
+    }
+  }
+
+  direction = nextDirection;
+  prevSnake = snake.map(s => ({ ...s }));
+  const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+
+  if (wrapWalls) {
+    if (head.x < 0) head.x = worldCols - 1;
+    else if (head.x >= worldCols) head.x = 0;
+    if (head.y < 0) head.y = worldRows - 1;
+    else if (head.y >= worldRows) head.y = 0;
+  } else {
+    if (head.x < 0 || head.x >= worldCols || head.y < 0 || head.y >= worldRows) return killPlayer();
+  }
+
+  if (snake.some(seg => seg.x === head.x && seg.y === head.y)) return killPlayer();
+
+  snake.unshift(head);
+  playStepSound();
+
+  let eatenIndex = -1;
+  for (let i = 0; i < foods.length; i++) {
+    if (foods[i].x === head.x && foods[i].y === head.y) { eatenIndex = i; break; }
+  }
+
+  if (eatenIndex !== -1) {
+    const eaten = foods[eatenIndex];
+    foods.splice(eatenIndex, 1);
+    const ft = FOOD_TYPES[eaten.type];
+
+    if (eaten.type === 'teleport') {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const nx = Math.floor(Math.random() * worldCols);
+        const ny = Math.floor(Math.random() * worldRows);
+        if (isCellFree(nx, ny)) { snake[0] = { x: nx, y: ny }; updateCamera(true); break; }
+      }
+      speak('Телепорт!');
+    }
+
+    if (eaten.type === 'rotten') {
+      combo = 0; comboMultiplier = 1;
+    } else {
+      combo++;
+      comboMultiplier = Math.min(5, 1 + Math.floor(combo / 4));
+    }
+    if (comboMultiplier > 1) {
+      comboEl.classList.remove('hidden');
+      comboMultEl.textContent = comboMultiplier;
+    } else {
+      comboEl.classList.add('hidden');
+    }
+
+    applesEaten++;
+    applesEl.textContent = applesEaten;
+
+    score += ft.score * comboMultiplier;
+    scoreEl.textContent = score;
+    lengthEl.textContent = snake.length;
+
+    playSfx(ft.sound.freq, ft.sound.dur, ft.sound.wave);
+    if (ft.sound.follow) setTimeout(() => playSfx(ft.sound.follow.freq, ft.sound.follow.dur, ft.sound.wave), 100);
+    vibrate(eaten.type === 'golden' ? 60 : 30);
+
+    if (eaten.type === 'golden') speak('Отлично!');
+    else if (eaten.type === 'rotten') speak('Фу, гнилое');
+
+    spawnParticles(eaten.x, eaten.y, eaten.type);
+    if (eaten.type === 'golden') unlockAchievement('golden', { type: 'golden' });
+    checkAchievements();
+    spawnOneFood();
+  } else {
+    snake.pop();
+  }
+
+  if (aiAlive && aiSnake) {
+    aiThinkTimer++;
+    if (aiThinkTimer % 2 === 0) aiChooseDirection();
+    aiDirection = aiNextDirection;
+    prevAiSnake = aiSnake.map(s => ({ ...s }));
+    const aiHead = { x: aiSnake[0].x + aiDirection.x, y: aiSnake[0].y + aiDirection.y };
+
+    if (wrapWalls) {
+      if (aiHead.x < 0) aiHead.x = worldCols - 1;
+      else if (aiHead.x >= worldCols) aiHead.x = 0;
+      if (aiHead.y < 0) aiHead.y = worldRows - 1;
+      else if (aiHead.y >= worldRows) aiHead.y = 0;
+    } else {
+      if (aiHead.x < 0 || aiHead.x >= worldCols || aiHead.y < 0 || aiHead.y >= worldRows) { aiAlive = false; return; }
+    }
+    if (aiSnake.some(seg => seg.x === aiHead.x && seg.y === aiHead.y)) { aiAlive = false; return; }
+    if (snake.some(seg => seg.x === aiHead.x && seg.y === aiHead.y)) { aiAlive = false; return; }
+    aiSnake.unshift(aiHead);
+
+    let aiEatenIdx = -1;
+    for (let i = 0; i < foods.length; i++) {
+      if (foods[i].x === aiHead.x && foods[i].y === aiHead.y) { aiEatenIdx = i; break; }
+    }
+    if (aiEatenIdx !== -1) {
+      const eaten = foods[aiEatenIdx];
+      foods.splice(aiEatenIdx, 1);
+      aiScore += FOOD_TYPES[eaten.type].score;
+      aiScoreEl.textContent = aiScore;
+      spawnParticles(eaten.x, eaten.y, eaten.type);
+      spawnOneFood();
+    } else {
+      aiSnake.pop();
+    }
+
+    if (aiScore >= RACE_TARGET) return endRace(false);
+  }
+
+  if (score >= RACE_TARGET && gameMode === 'race') return endRace(true);
+
+  checkAchievements();
+  if (snake.length > 0) lengthEl.textContent = snake.length;
+}
+
+function killPlayer() {
+  if (gameOver) return;
+  gameOver = true;
+  clearInterval(loopId);
+  if (survivorTimer) clearTimeout(survivorTimer);
+  playSfx(200, 0.4, 'sawtooth');
+  setTimeout(() => playSfx(150, 0.5, 'sawtooth'), 300);
+  vibrate([80, 40, 120]);
+  speak('Игра окончена');
+  if (customAudio) customAudio.pause();
+  stopBgMusic();
+
+  if (snake) {
+    const skin = SKINS[settings.skin];
+    for (const seg of snake) {
+      for (let k = 0; k < 3; k++) {
+        particles.push({
+          wx: seg.x * CELL + CELL / 2, wy: seg.y * CELL + CELL / 2,
+          vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8,
+          life: 1.2, color: skin.body[Math.floor(Math.random() * skin.body.length)],
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+  }
+
+  gameContainer.classList.add('shake');
+  setTimeout(() => gameContainer.classList.remove('shake'), 500);
+
+  setTimeout(() => {
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem('snake-best', bestScore);
+      bestEl.textContent = bestScore;
+      newRecordEl.classList.remove('hidden');
+      spawnConfetti();
+      speak('Новый рекорд!');
+    } else {
+      newRecordEl.classList.add('hidden');
+    }
+    gameOverTitle.textContent = 'Игра окончена!';
+    finalScoreEl.textContent = score;
+    gameOverEl.classList.remove('hidden');
+  }, 5000);
+}
+
+function endRace(win) {
+  if (gameOver) return;
+  gameOver = true;
+  clearInterval(loopId);
+  if (survivorTimer) clearTimeout(survivorTimer);
+  playSfx(win ? 880 : 200, 0.4, win ? 'sine' : 'sawtooth');
+  speak(win ? 'Победа!' : 'Ты проиграл');
+  if (win) unlockAchievement('race_win', { type: 'race_win' });
+  if (customAudio) customAudio.pause();
+  stopBgMusic();
+  setTimeout(() => {
+    gameOverTitle.textContent = win ? '🏆 Победа!' : '😢 Поражение';
+    finalScoreEl.textContent = score + ' : ' + aiScore;
+    newRecordEl.classList.add('hidden');
+    gameOverEl.classList.remove('hidden');
+    if (win) spawnConfetti();
+  }, 1500);
+}
+
+function spawnParticles(gx, gy, type) {
+  const colors = FOOD_TYPES[type].colors;
+  const palette = [colors['R'], colors['W'], colors['D']];
+  const cx = gx * CELL + CELL / 2, cy = gy * CELL + CELL / 2;
+  for (let i = 0; i < 12; i++) {
+    particles.push({
+      wx: cx, wy: cy,
+      vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5,
+      life: 1, color: palette[Math.floor(Math.random() * palette.length)],
+      size: 2 + Math.random() * 3
+    });
+  }
+}
+
+function spawnConfetti() {
+  const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1', '#f368e0', '#ff9ff3'];
+  const cx = cameraX * CELL + CANVAS_W / 2;
+  const cy = cameraY * CELL + CANVAS_H / 2;
+  for (let i = 0; i < 80; i++) {
+    particles.push({
+      wx: cx + (Math.random() - 0.5) * CANVAS_W, wy: cy - CANVAS_H / 2,
+      vx: (Math.random() - 0.5) * 6, vy: Math.random() * 2,
+      gravity: 0.4, life: 1.8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: 4 + Math.random() * 4
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.wx += p.vx * dt * 0.06;
+    p.wy += p.vy * dt * 0.06;
+    p.vy += (p.gravity || 0.15) * dt * 0.06;
+    p.life -= dt * 0.0025;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function renderLoop(now) {
+  const dt = now - lastFrameTime;
+  lastFrameTime = now;
+  if (started && !paused && !gameOver) tickProgress = Math.min(1, (now - lastTickTime) / gameSpeed);
+  else tickProgress = 1;
+  if (snake) updateCamera(false);
+  updateParticles(dt);
+  draw(tickProgress);
+  animationId = requestAnimationFrame(renderLoop);
+}
+
+function draw(progress) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawStars();
+  if (worldCols > CANVAS_W / CELL || worldRows > CANVAS_H / CELL) drawGrid();
+
+  if (snake && snake.length > 0) {
+    const interp = snake.map((seg, i) => {
+      const prev = prevSnake && prevSnake[i] ? prevSnake[i] : seg;
+      let px = prev.x, py = prev.y;
+      if (Math.abs(seg.x - prev.x) > 1) px = seg.x;
+      if (Math.abs(seg.y - prev.y) > 1) py = seg.y;
+      return { x: lerp(px, seg.x, progress), y: lerp(py, seg.y, progress) };
+    });
+    drawSnakeBody(interp, SKINS[settings.skin]);
+    drawSnakeHead(interp[0].x, interp[0].y, CELL, direction || { x: 1, y: 0 }, SKINS[settings.skin]);
+  }
+
+  if (aiSnake && aiSnake.length > 0 && aiAlive) {
+    const interp = aiSnake.map((seg, i) => {
+      const prev = prevAiSnake && prevAiSnake[i] ? prevAiSnake[i] : seg;
+      let px = prev.x, py = prev.y;
+      if (Math.abs(seg.x - prev.x) > 1) px = seg.x;
+      if (Math.abs(seg.y - prev.y) > 1) py = seg.y;
+      return { x: lerp(px, seg.x, progress), y: lerp(py, seg.y, progress) };
+    });
+    drawSnakeBody(interp, AI_SKIN);
+    drawSnakeHead(interp[0].x, interp[0].y, CELL, aiDirection || { x: 1, y: 0 }, AI_SKIN);
+  }
+
+  for (const f of foods) {
+    const age = Date.now() - f.spawnTime;
+    const grow = Math.min(1, age / 250);
+    let alpha = grow;
+    if (f.expireTime !== Infinity) {
+      const left = f.expireTime - Date.now();
+      if (left < 1500) alpha = grow * (0.4 + 0.6 * Math.abs(Math.sin(Date.now() / 100)));
+    }
+    ctx.globalAlpha = alpha;
+    drawFood(f.x, f.y, CELL, f.type, grow);
+    ctx.globalAlpha = 1;
+  }
+
+  for (const p of particles) {
+    const sx = p.wx - cameraX * CELL;
+    const sy = p.wy - cameraY * CELL;
+    if (sx < -20 || sx > CANVAS_W + 20 || sy < -20 || sy > CANVAS_H + 20) continue;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(sx - p.size / 2, sy - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawStars() {
+  const t = performance.now() / 1000;
+  for (const s of stars) {
+    const sx = s.x - cameraX * CELL * 0.5 + Math.sin(t * s.speed) * 4;
+    const sy = s.y - cameraY * CELL * 0.5 + Math.cos(t * s.speed) * 4;
+    if (sx < -10 || sx > CANVAS_W + 10 || sy < -10 || sy > CANVAS_H + 10) continue;
+    ctx.globalAlpha = s.alpha * (0.7 + 0.3 * Math.sin(t * s.speed * 2));
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  const startX = Math.floor(cameraX), startY = Math.floor(cameraY);
+  const cols = Math.ceil(CANVAS_W / CELL) + 2, rows = Math.ceil(CANVAS_H / CELL) + 2;
+  for (let i = 0; i < cols; i++) {
+    const sx = wx(startX + i);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, CANVAS_H); ctx.stroke();
+  }
+  for (let j = 0; j < rows; j++) {
+    const sy = wy(startY + j);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(CANVAS_W, sy); ctx.stroke();
+  }
+}
+
+function drawSnakeBody(segments, skin) {
+  if (segments.length < 2) return;
+  const points = segments.map(seg => ({ x: wx(seg.x) + CELL / 2, y: wy(seg.y) + CELL / 2 }));
+  const neon = settings.skin === 'neon';
+  ctx.save();
+  if (neon) { ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 14; }
+  const runs = [];
+  let currentRun = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const dx = Math.abs(segments[i].x - segments[i - 1].x);
+    const dy = Math.abs(segments[i].y - segments[i - 1].y);
+    if (dx + dy > 1.5) { runs.push(currentRun); currentRun = [points[i]]; }
+    else currentRun.push(points[i]);
+  }
+  runs.push(currentRun);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const run of runs) {
+    if (run.length === 1) {
+      ctx.fillStyle = skin.body[1];
+      ctx.beginPath();
+      ctx.arc(run[0].x, run[0].y, CELL / 2 - 1, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(run[0].x, run[0].y);
+      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i].x, run[i].y);
+    };
+    path();
+    ctx.strokeStyle = skin.outline;
+    ctx.lineWidth = CELL;
+    ctx.stroke();
+    path();
+    const grad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+    grad.addColorStop(0, skin.body[0]);
+    grad.addColorStop(0.5, skin.body[1]);
+    grad.addColorStop(1, skin.body[2]);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = CELL - 4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    for (const p of run) {
+      ctx.beginPath();
+      ctx.arc(p.x - 3, p.y - 3, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawSnakeHead(gx, gy, size, dir, skin) {
+  const px = wx(gx), py = wy(gy);
+  const cx = px + size / 2, cy = py + size / 2;
+  const neon = settings.skin === 'neon';
+  ctx.save();
+  if (neon) { ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 18; }
+  ctx.fillStyle = skin.outline;
+  roundRect(px + 0.5, py + 0.5, size - 1, size - 1, 7);
+  ctx.fill();
+  const grad = ctx.createLinearGradient(px, py, px + size, py + size);
+  grad.addColorStop(0, skin.head[0]);
+  grad.addColorStop(0.5, skin.head[1]);
+  grad.addColorStop(1, skin.head[2]);
+  ctx.fillStyle = grad;
+  roundRect(px + 1.5, py + 1.5, size - 3, size - 3, 6);
+  ctx.fill();
+  const angle = Math.atan2(dir.y, dir.x);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.strokeStyle = '#e74c3c';
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(size / 2 - 4, 0);
+  ctx.lineTo(size / 2 + 1, 0);
+  ctx.moveTo(size / 2 + 1, 0);
+  ctx.lineTo(size / 2 + 3, -1.8);
+  ctx.moveTo(size / 2 + 1, 0);
+  ctx.lineTo(size / 2 + 3, 1.8);
+  ctx.stroke();
+  const eyeFwd = size * 0.2, eyeSide = size * 0.24, eyeR = 2.6;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(eyeFwd + 0.8, -eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(eyeFwd + 0.8, eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawFood(gx, gy, size, type, grow = 1) {
+  const ft = FOOD_TYPES[type];
+  const px = wx(gx), py = wy(gy);
+  if (px + size < 0 || px > CANVAS_W || py + size < 0 || py > CANVAS_H) return;
+
+  const cx = px + size / 2, cy = py + size / 2;
+  const scale = (size / 10) * grow;
+
+  if (type === 'golden') {
+    ctx.save();
+    ctx.shadowColor = '#ffd700';
+    ctx.shadowBlur = 16 * grow;
+  }
+
+  for (let row = 0; row < 10; row++) {
+    for (let col = 0; col < 10; col++) {
+      const ch = ft.pattern[row][col];
+      if (ch === '.') continue;
+      ctx.fillStyle = ft.colors[ch];
+      ctx.fillRect(cx - (size / 2) + col * scale, cy - (size / 2) + row * scale, scale, scale);
+    }
+  }
+
+  if (type === 'golden') ctx.restore();
+}
+
+function checkAchievements() {
+  for (const ach of ACHIEVEMENTS) {
+    if (unlockedAchievements.includes(ach.id)) continue;
+    if (ach.check(score, snake.length, null)) unlockAchievement(ach.id, null);
+  }
+}
+
+function unlockAchievement(id, ev) {
+  if (unlockedAchievements.includes(id)) return;
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (!ach) return;
+  if (!ach.check(score, snake ? snake.length : 0, ev)) return;
+  unlockedAchievements.push(id);
+  localStorage.setItem('snake-achievements', JSON.stringify(unlockedAchievements));
+  showToast('🏆 ' + ach.name);
+  renderAchievements();
+}
+
+function showToast(text) {
+  achToast.textContent = text;
+  achToast.classList.remove('hidden');
+  setTimeout(() => achToast.classList.add('hidden'), 2500);
+}
+
+function renderAchievements() {
+  achUl.innerHTML = '';
+  for (const ach of ACHIEVEMENTS) {
+    const li = document.createElement('li');
+    const unlocked = unlockedAchievements.includes(ach.id);
+    li.textContent = (unlocked ? '✅ ' : '🔒 ') + ach.name + ' — ' + ach.desc;
+    if (!unlocked) li.classList.add('locked');
+    achUl.appendChild(li);
+  }
+}
+
+function togglePause() {
+  if (gameOver || !started) return;
+  paused = !paused;
+  pauseBtn.textContent = paused ? '▶' : '⏸';
+  pauseScreen.classList.toggle('hidden', !paused);
+  if (customAudio) {
+    if (paused) customAudio.pause();
+    else if (settings.musicOn) customAudio.play().catch(() => {});
+  } else {
+    if (paused) stopBgMusic();
+    else if (settings.musicOn) startBgMusic();
+  }
+}
+
+function toggleWalls() {
+  wrapWalls = !wrapWalls;
+  wallsBtn.classList.toggle('active', wrapWalls);
+}
+
+document.addEventListener('keydown', (e) => {
+  const key = e.key;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) e.preventDefault();
+  if (key === ' ') { togglePause(); return; }
+  if (paused || gameOver || !started) return;
+  if (key === 'ArrowUp' || key === 'w' || key === 'W') { if (direction.y !== 1) nextDirection = { x: 0, y: -1 }; }
+  else if (key === 'ArrowDown' || key === 's' || key === 'S') { if (direction.y !== -1) nextDirection = { x: 0, y: 1 }; }
+  else if (key === 'ArrowLeft' || key === 'a' || key === 'A') { if (direction.x !== 1) nextDirection = { x: -1, y: 0 }; }
+  else if (key === 'ArrowRight' || key === 'd' || key === 'D') { if (direction.x !== -1) nextDirection = { x: 1, y: 0 }; }
+});
+
+let touchStartX = 0, touchStartY = 0;
+canvas.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  touchStartX = t.clientX; touchStartY = t.clientY;
+}, { passive: true });
+canvas.addEventListener('touchend', (e) => {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX, dy = t.clientY - touchStartY;
+  const absX = Math.abs(dx), absY = Math.abs(dy);
+  if (Math.max(absX, absY) < 20) return;
+  if (paused || gameOver || !started) return;
+  if (absX > absY) {
+    if (dx > 0 && direction.x !== -1) nextDirection = { x: 1, y: 0 };
+    else if (dx < 0 && direction.x !== 1) nextDirection = { x: -1, y: 0 };
+  } else {
+    if (dy > 0 && direction.y !== -1) nextDirection = { x: 0, y: 1 };
+    else if (dy < 0 && direction.y !== 1) nextDirection = { x: 0, y: -1 };
+  }
+}, { passive: true });
+
+function setDirectionByArrow(dir) {
+  if (paused || gameOver || !started) return;
+  if (dir === 'up' && direction.y !== 1) nextDirection = { x: 0, y: -1 };
+  else if (dir === 'down' && direction.y !== -1) nextDirection = { x: 0, y: 1 };
+  else if (dir === 'left' && direction.x !== 1) nextDirection = { x: -1, y: 0 };
+  else if (dir === 'right' && direction.x !== -1) nextDirection = { x: 1, y: 0 };
+}
+document.querySelectorAll('.touch-arrow').forEach(btn => {
+  const h = (e) => { e.preventDefault(); setDirectionByArrow(btn.dataset.dir); };
+  btn.addEventListener('touchstart', h, { passive: false });
+  btn.addEventListener('click', h);
+});
+
+pauseBtn.addEventListener('click', () => { togglePause(); pauseBtn.blur(); });
+wallsBtn.addEventListener('click', () => { toggleWalls(); wallsBtn.blur(); });
+resumeBtn.addEventListener('click', () => { if (paused) togglePause(); });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && started && !gameOver && !paused) {
+    togglePause();
+  }
+});
+
+function showMainMenu() { mainMenu.classList.remove('hidden'); }
+
+const modeChoices = document.querySelectorAll('.mode-choice');
+modeChoices.forEach(ch => {
+  ch.addEventListener('click', () => {
+    modeChoices.forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    gameMode = ch.dataset.mode;
+    sessionStorage.setItem('snake-mode', gameMode);
+    updateModeUI();
+  });
+});
+modeChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.mode === gameMode));
+
+function updateModeUI() {
+  if (gameMode === 'race') {
+    fieldChoiceGroup.classList.add('hidden');
+    fieldSize = 'small';
+    sessionStorage.setItem('snake-field', 'small');
+  } else {
+    fieldChoiceGroup.classList.remove('hidden');
+  }
+}
+updateModeUI();
+
+const fieldChoices = document.querySelectorAll('#field-choice-group .field-choice');
+fieldChoices.forEach(ch => {
+  ch.addEventListener('click', () => {
+    fieldChoices.forEach(c => c.classList.remove('active'));
+    ch.classList.add('active');
+    fieldSize = ch.dataset.size;
+    sessionStorage.setItem('snake-field', fieldSize);
+  });
+});
+fieldChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.size === fieldSize));
+
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    gameSpeed = Number(btn.dataset.speed);
+  });
+});
+
+startBtn.addEventListener('click', () => {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  init();
+  startGame();
+});
+restartBtn.addEventListener('click', () => { init(); startGame(); });
+exitToMenuBtn.addEventListener('click', () => {
+  hideConfirmExit();
+  gameOverEl.classList.add('hidden');
+  init();
+  showMainMenu();
+});
+menuBtn.addEventListener('click', () => {
+  if (mainMenu.classList.contains('hidden')) {
+    if (started && !gameOver) showConfirmExit();
+    else { init(); showMainMenu(); }
+  }
+});
+function showConfirmExit() {
+  confirmExit.classList.remove('hidden');
+  if (!paused && !gameOver) togglePause();
+}
+function hideConfirmExit() { confirmExit.classList.add('hidden'); }
+confirmExitYes.addEventListener('click', () => {
+  confirmExit.classList.add('hidden');
+  gameOverEl.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  paused = false;
+  pauseBtn.textContent = '⏸';
+  init();
+  showMainMenu();
+});
+confirmExitNo.addEventListener('click', () => hideConfirmExit());
+
+settingsBtn.addEventListener('click', () => {
+  settingsModal.classList.remove('hidden');
+  renderAchievements();
+});
+closeSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
+
+bindGlassSelect(skinSel, (v) => { settings.skin = v; localStorage.setItem('snake-skin', v); });
+bindGlassSelect(voiceSel, (v) => {
+  settings.voiceGender = v;
+  localStorage.setItem('snake-voice-gender', v);
+  initVoice();
+});
+
+musicVolInput.addEventListener('input', () => {
+  settings.musicVolume = Number(musicVolInput.value);
+  localStorage.setItem('snake-music-vol', settings.musicVolume);
+  if (musicGain) musicGain.gain.value = settings.musicVolume / 100;
+  if (customAudio) customAudio.volume = settings.musicVolume / 100;
+});
+sfxVolInput.addEventListener('input', () => {
+  settings.sfxVolume = Number(sfxVolInput.value);
+  localStorage.setItem('snake-sfx-vol', settings.sfxVolume);
+  if (sfxGain) sfxGain.gain.value = settings.sfxVolume / 100;
+});
+musicToggle.addEventListener('change', () => {
+  settings.musicOn = musicToggle.checked;
+  localStorage.setItem('snake-music-on', settings.musicOn);
+  if (!settings.musicOn) { if (customAudio) customAudio.pause(); stopBgMusic(); }
+  else if (started && !paused) { if (customAudio) customAudio.play().catch(() => {}); else startBgMusic(); }
+});
+sfxToggle.addEventListener('change', () => {
+  settings.sfxOn = sfxToggle.checked;
+  localStorage.setItem('snake-sfx-on', settings.sfxOn);
+});
+stepToggle.addEventListener('change', () => {
+  settings.stepOn = stepToggle.checked;
+  localStorage.setItem('snake-step-on', settings.stepOn);
+});
+voiceToggle.addEventListener('change', () => {
+  settings.voiceOn = voiceToggle.checked;
+  localStorage.setItem('snake-voice-on', settings.voiceOn);
+  if (settings.voiceOn) speak('Голос включен');
+});
+customMusicInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (customAudio) { customAudio.pause(); customAudio = null; }
+  stopBgMusic();
+  customAudio = new Audio(URL.createObjectURL(file));
+  customAudio.loop = true;
+  customAudio.volume = settings.musicVolume / 100;
+  musicNameEl.textContent = '🎵 ' + file.name;
+  if (settings.musicOn && started) customAudio.play().catch(() => {});
+});
+
+function applyTheme() {
+  document.body.classList.remove('theme-dark', 'theme-light');
+  document.body.classList.add('theme-' + settings.theme);
+  themeBtn.textContent = settings.theme === 'dark' ? '☀️' : '🌙';
+}
+themeBtn.addEventListener('click', () => {
+  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('snake-theme', settings.theme);
+  applyTheme();
+});
+
+skinSel.setValue(settings.skin, SKIN_NAMES[settings.skin]);
+voiceSel.setValue(settings.voiceGender, VOICE_NAMES[settings.voiceGender]);
+musicVolInput.value = settings.musicVolume;
+sfxVolInput.value = settings.sfxVolume;
+musicToggle.checked = settings.musicOn;
+sfxToggle.checked = settings.sfxOn;
+stepToggle.checked = settings.stepOn;
+voiceToggle.checked = settings.voiceOn;
+applyTheme();
+
+initAudio();
+initVoice();
+init();
+renderAchievements();
+
+if (deviceMode) {
+  applyDeviceMode();
+  deviceScreen.classList.add('hidden');
+  mainMenu.classList.remove('hidden');
+} else {
+  deviceScreen.classList.remove('hidden');
+}
+
+function updateSliderFill(el) {
+  const min = Number(el.min) || 0;
+  const max = Number(el.max) || 100;
+  const pct = ((Number(el.value) - min) / (max - min)) * 100;
+  el.style.setProperty('--fill', pct + '%');
+}
+[musicVolInput, sfxVolInput].forEach(el => {
+  updateSliderFill(el);
+  el.addEventListener('input', () => updateSliderFill(el));
+});

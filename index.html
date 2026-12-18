@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🐍 Змейка</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0e0e18">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <button id="menu-btn" class="page-corner top-left" title="Выйти в меню">☰</button>
+  <button id="theme-btn" class="page-corner top-right" title="Сменить тему">🌙</button>
+  <button id="settings-btn" class="page-corner settings-pos" title="Настройки">⚙️</button>
+
+  <h1>🐍 Змейка</h1>
+  <div class="score">
+    Счёт: <span id="score">0</span> ·
+    Рекорд: <span id="best">0</span> ·
+    Длина: <span id="length">3</span>
+    <span class="score-sep"> · </span>Яблоки: <span id="apples">0</span>
+    <span id="combo-el" class="hidden"> · <span class="combo-label">Комбо ×<span id="combo-mult">1</span></span></span>
+    <span id="ai-score-wrap" class="hidden"> · ИИ: <span id="ai-score">0</span></span>
+  </div>
+
+  <div class="game-container">
+    <canvas id="game" width="400" height="400"></canvas>
+
+    <button id="pause-btn" class="corner-btn top-left" title="Пауза (Пробел)">⏸</button>
+    <button id="walls-btn" class="corner-btn top-right" title="Проход сквозь стены">🧱</button>
+
+    <div id="pause-screen" class="overlay hidden">
+      <h2>⏸ Пауза</h2>
+      <p>Нажми Пробел или кнопку ниже, чтобы продолжить</p>
+      <button id="resume-btn" class="big-btn">▶ Продолжить</button>
+    </div>
+
+    <div id="game-over" class="overlay hidden">
+      <h2 id="game-over-title">Игра окончена!</h2>
+      <p>Счёт: <span id="final-score">0</span></p>
+      <p id="new-record" class="hidden">🏆 Новый рекорд!</p>
+      <button id="restart" class="big-btn">Играть снова</button>
+      <button id="exit-to-menu" class="glass-btn">☰ Выйти в меню</button>
+    </div>
+
+    <div id="achievement-toast" class="toast hidden"></div>
+  </div>
+
+  <div id="touch-controls" class="touch-controls">
+    <button class="touch-arrow touch-up" data-dir="up">▲</button>
+    <div class="touch-row">
+      <button class="touch-arrow touch-left" data-dir="left">◀</button>
+      <button class="touch-arrow touch-down" data-dir="down">▼</button>
+      <button class="touch-arrow touch-right" data-dir="right">▶</button>
+    </div>
+  </div>
+
+  <p class="hint" id="hint-text">Стрелки / WASD · Пробел — пауза · ☰ — меню</p>
+
+  <div id="device-screen" class="overlay-full">
+    <div class="glass-card device-card">
+      <div class="glass-header">
+        <h2>🐍 Змейка</h2>
+      </div>
+      <div class="settings-list">
+        <div class="group-title" style="padding: 16px 4px 8px;">С какого устройства вы играете?</div>
+        <div class="field-choice device-choice" data-device="desktop">
+          <div class="field-choice-title">💻 Компьютер</div>
+          <div class="field-choice-desc">Клавиатура, стрелки, WASD</div>
+        </div>
+        <div class="field-choice device-choice" data-device="mobile">
+          <div class="field-choice-title">📱 Телефон / планшет</div>
+          <div class="field-choice-desc">Экранные стрелки и свайпы</div>
+        </div>
+      </div>
+      <div class="menu-actions">
+        <button id="device-continue" class="big-btn" disabled>Продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-menu" class="overlay-full hidden">
+    <div class="glass-card main-menu-card">
+      <div class="glass-header">
+        <h2>🐍 Змейка</h2>
+      </div>
+
+      <div class="settings-list">
+
+        <div class="setting-group">
+          <div class="group-title">Режим игры</div>
+          <div class="field-choice mode-choice" data-mode="normal">
+            <div class="field-choice-title">Обычный</div>
+            <div class="field-choice-desc">Классическая змейка</div>
+          </div>
+          <div class="field-choice mode-choice" data-mode="race">
+            <div class="field-choice-title">Гонка с ИИ</div>
+            <div class="field-choice-desc">Кто первый наберёт 20 очков</div>
+          </div>
+        </div>
+
+        <div class="setting-group" id="field-choice-group">
+          <div class="group-title">Размер поля</div>
+          <div class="field-choice" data-size="small">
+            <div class="field-choice-title">Стандартное</div>
+            <div class="field-choice-desc">20×20 · классика</div>
+          </div>
+          <div class="field-choice" data-size="large">
+            <div class="field-choice-title">Большое</div>
+            <div class="field-choice-desc">63×63 · с камерой</div>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">Скорость</div>
+          <div class="speed-buttons">
+            <button data-speed="200" class="speed-btn">🐢 Медленно</button>
+            <button data-speed="120" class="speed-btn active">🚶 Нормально</button>
+            <button data-speed="70" class="speed-btn">🐇 Быстро</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="menu-actions">
+        <button id="start-btn" class="big-btn">Начать игру</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="overlay-full hidden">
+    <div class="glass-card">
+      <div class="glass-header">
+        <h2>⚙️ Настройки</h2>
+        <button id="close-settings" class="glass-close" title="Закрыть">✕</button>
+      </div>
+
+      <div class="settings-list">
+
+        <div class="setting-group">
+          <div class="group-title">Устройство</div>
+          <label class="setting-row">
+            <span class="setting-label">Мобильный режим</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="mobile-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">Внешний вид</div>
+          <div class="setting-row">
+            <span class="setting-label">Скин змейки</span>
+            <div class="glass-select" id="skin-select">
+              <button type="button" class="glass-select-trigger">
+                <span class="glass-select-value">Зелёная</span>
+                <span class="glass-select-arrow">▾</span>
+              </button>
+              <div class="glass-select-menu">
+                <div class="glass-select-option" data-value="green">Зелёная</div>
+                <div class="glass-select-option" data-value="blue">Синяя</div>
+                <div class="glass-select-option" data-value="rainbow">Радужная</div>
+                <div class="glass-select-option" data-value="neon">Неон</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">Звук</div>
+
+          <label class="setting-row">
+            <span class="setting-label">Музыка</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="music-toggle" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-label">Громкость музыки</span>
+            <span class="slider-wrap">
+              <input type="range" id="music-volume" min="0" max="100" value="30">
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-label">Эффекты</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="sfx-toggle" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-label">Громкость эффектов</span>
+            <span class="slider-wrap">
+              <input type="range" id="sfx-volume" min="0" max="100" value="60">
+            </span>
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-label">Звук шага</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="step-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </span>
+          </label>
+
+          <label class="file-row">
+            <input type="file" id="custom-music" accept="audio/*">
+            <span class="file-btn">🎵 Выбрать свою музыку</span>
+            <span id="music-name" class="music-name">Своя музыка не выбрана</span>
+          </label>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">Голосовые комментарии</div>
+
+          <label class="setting-row">
+            <span class="setting-label">Включить голос</span>
+            <span class="toggle-switch">
+              <input type="checkbox" id="voice-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </span>
+          </label>
+
+          <div class="setting-row">
+            <span class="setting-label">Голос</span>
+            <div class="glass-select" id="voice-select">
+              <button type="button" class="glass-select-trigger">
+                <span class="glass-select-value">Женский</span>
+                <span class="glass-select-arrow">▾</span>
+              </button>
+              <div class="glass-select-menu">
+                <div class="glass-select-option" data-value="female">Женский</div>
+                <div class="glass-select-option" data-value="male">Мужской</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <div class="group-title">🏆 Достижения</div>
+          <ul id="achievements-ul" class="achievements-list"></ul>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-exit" class="overlay-full hidden">
+    <div class="glass-card confirm-card">
+      <div class="glass-header">
+        <h2>Выйти в меню?</h2>
+      </div>
+      <div class="confirm-body">
+        <p>Текущая игра будет сброшена, прогресс не сохранится.</p>
+      </div>
+      <div class="confirm-actions">
+        <button id="confirm-exit-yes" class="glass-btn danger">Выйти в меню</button>
+        <button id="confirm-exit-no" class="big-btn">Остаться</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then((reg) => console.log('Service Worker зарегистрирован:', reg.scope))
+          .catch((err) => console.log('Ошибка регистрации Service Worker:', err));
+      });
+    }
+  </script>
+</body>
+</html>
