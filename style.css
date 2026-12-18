@@ -150,8 +150,8 @@ body.mode-mobile .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); 
 }
 .shop-card-item canvas,
 body.mode-mobile .shop-card-item canvas {
-  width: 66px;
-  height: 44px;
+  width: 88px;
+  height: 56px;
   flex-shrink: 0;
   display: block;
 }
