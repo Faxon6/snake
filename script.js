@@ -9,6 +9,7 @@ const comboEl = document.getElementById('combo-el');
 const comboMultEl = document.getElementById('combo-mult');
 const aiScoreWrap = document.getElementById('ai-score-wrap');
 const aiScoreEl = document.getElementById('ai-score');
+const earnedCoinsEl = document.getElementById('earned-coins');
 const gameOverEl = document.getElementById('game-over');
 const gameOverTitle = document.getElementById('game-over-title');
 const finalScoreEl = document.getElementById('final-score');
@@ -45,6 +46,13 @@ const achUl = document.getElementById('achievements-ul');
 const fieldChoiceGroup = document.getElementById('field-choice-group');
 const hintText = document.getElementById('hint-text');
 const gameContainer = document.querySelector('.game-container');
+const shopBtn = document.getElementById('shop-btn');
+const shopModal = document.getElementById('shop-modal');
+const closeShop = document.getElementById('close-shop');
+const shopGrid = document.getElementById('shop-grid');
+const shopFilter = document.getElementById('shop-filter');
+const coinsEl = document.getElementById('coins');
+const shopCoinsEl = document.getElementById('shop-coins');
 
 // ==================== КАСТОМНЫЕ СЕЛЕКТЫ ====================
 function setupGlassSelect(selectEl) {
@@ -65,7 +73,6 @@ function setupGlassSelect(selectEl) {
 const skinSel = setupGlassSelect(document.getElementById('skin-select'));
 const voiceSel = setupGlassSelect(document.getElementById('voice-select'));
 
-const SKIN_NAMES = { green: 'Зелёная', blue: 'Синяя', rainbow: 'Радужная', neon: 'Неон' };
 const VOICE_NAMES = { female: 'Женский', male: 'Мужской' };
 
 function bindGlassSelect(sel, onChange) {
@@ -199,12 +206,96 @@ let settings = {
   voiceGender: localStorage.getItem('snake-voice-gender') || 'female'
 };
 
-const SKINS = {
-  green: { body: ['#58d68d', '#2ecc71', '#27ae60'], outline: '#145a32', head: ['#7de2a3', '#2ecc71', '#229954'] },
-  blue: { body: ['#5dade2', '#3498db', '#2874a6'], outline: '#0e3d5c', head: ['#85c1e9', '#3498db', '#2e86c1'] },
-  rainbow: { body: ['#ff6b6b', '#feca57', '#48dbfb'], outline: '#2c3e50', head: ['#ff9ff3', '#feca57', '#48dbfb'] },
-  neon: { body: ['#00ff88', '#00cc66', '#009944'], outline: '#003311', head: ['#66ffaa', '#00ff88', '#00cc66'] }
-};
+let coins = Number(localStorage.getItem('snake-coins') || 0);
+let ownedSkins = JSON.parse(localStorage.getItem('snake-owned') || '["green"]');
+let activeSkin = settings.skin;
+let shopFilterCat = 'all';
+let earnedThisRun = 0;
+
+const COSTUMES = [
+  // id, name, category, price, body colors, head colors, features
+  // == Классика ==
+  { id: 'green', name: 'Классика', cat: 'classic', price: 0, body: ['#58d68d', '#2ecc71', '#27ae60'], outline: '#145a32', head: ['#7de2a3', '#2ecc71', '#229954'] },
+  { id: 'blue', name: 'Морская', cat: 'classic', price: 50, body: ['#5dade2', '#3498db', '#2874a6'], outline: '#0e3d5c', head: ['#85c1e9', '#3498db', '#2e86c1'], glow: '#3498db' },
+  { id: 'lavender', name: 'Лаванда', cat: 'classic', price: 80, body: ['#c79efc', '#a66fe0', '#8e44ad'], outline: '#512e6b', head: ['#dcc6fc', '#a66fe0', '#8e44ad'] },
+  { id: 'coral', name: 'Коралл', cat: 'classic', price: 80, body: ['#ff9a8b', '#ff6f6b', '#e55b4a'], outline: '#8f2d22', head: ['#ffc2b8', '#ff6f6b', '#e55b4a'], glow: '#ff6f6b' },
+  { id: 'midnight', name: 'Полночь', cat: 'classic', price: 100, body: ['#8e9bb5', '#5b6b8c', '#3a4a6b'], outline: '#1c2640', head: ['#b6c2dc', '#5b6b8c', '#3a4a6b'] },
+  { id: 'mint', name: 'Мята', cat: 'classic', price: 60, body: ['#a8f0d3', '#63e6bb', '#2bb594'], outline: '#0f6b54', head: ['#d2f7e8', '#63e6bb', '#2bb594'] },
+
+  // == Животные ==
+  { id: 'tiger', name: 'Тигр', cat: 'animal', price: 200, body: ['#ffc04d', '#ff9500', '#e07b00'], outline: '#5b3a00', head: ['#ffd27a', '#ff9500', '#e07b00'], pattern: 'tiger' },
+  { id: 'leopard', name: 'Леопард', cat: 'animal', price: 220, body: ['#e8c170', '#d4a24e', '#b8860b'], outline: '#4a3300', head: ['#f0d597', '#d4a24e', '#b8860b'], pattern: 'spots' },
+  { id: 'zebra', name: 'Зебра', cat: 'animal', price: 200, body: ['#ffffff', '#e8e8e8', '#cfcfcf'], outline: '#222', head: ['#ffffff', '#f0f0f0', '#dcdcdc'], pattern: 'zebra' },
+  { id: 'cow', name: 'Корова', cat: 'animal', price: 180, body: ['#f5f0e8', '#e8e0d2', '#d8cfc0'], outline: '#4a3b2a', head: ['#faf7f0', '#e8e0d2', '#d8cfc0'], pattern: 'cow' },
+  { id: 'panda', name: 'Панда', cat: 'animal', price: 250, body: ['#ffffff', '#f2f2f2', '#e0e0e0'], outline: '#111', head: ['#ffffff', '#f5f5f5', '#e8e8e8'], pattern: 'panda' },
+  { id: 'giraffe', name: 'Жираф', cat: 'animal', price: 210, body: ['#ffb75e', '#f0a040', '#e09030'], outline: '#7a4a10', head: ['#ffc67a', '#f0a040', '#e09030'], pattern: 'giraffe' },
+  { id: 'snake', name: 'Кобра', cat: 'animal', price: 230, body: ['#9dbf6b', '#7aa84f', '#5d8a37'], outline: '#2e4a1a', head: ['#b8d48c', '#7aa84f', '#5d8a37'], pattern: 'scales' },
+  { id: 'ladybug', name: 'Божья коровка', cat: 'animal', price: 190, body: ['#ff4d4d', '#e63b3b', '#c22929'], outline: '#5a0d0d', head: ['#ff6b6b', '#e63b3b', '#c22929'], pattern: 'ladybug' },
+  { id: 'bee', name: 'Пчёлка', cat: 'animal', price: 200, body: ['#ffd93b', '#ffc013', '#f5a800'], outline: '#4a3a00', head: ['#ffe86b', '#ffc013', '#f5a800'], pattern: 'bee', eyes: 'bee' },
+  { id: 'octopus', name: 'Осьминожек', cat: 'animal', price: 240, body: ['#ff8c94', '#ff6b77', '#e74c6f'], outline: '#741f36', head: ['#ffb0b5', '#ff6b77', '#e74c6f'], pattern: 'octo' },
+
+  // == Еда ==
+  { id: 'watermelon', name: 'Арбуз', cat: 'food', price: 150, body: ['#7ac74f', '#5cb63e', '#3f9d2f'], outline: '#1f5a16', head: ['#ff6b6b', '#e5484d', '#c23238'], pattern: 'watermelon' },
+  { id: 'pizza', name: 'Пицца', cat: 'food', price: 160, body: ['#ffd166', '#ffca3a', '#f5b700'], outline: '#8a5a00', head: ['#ffe08a', '#ffca3a', '#f5b700'], pattern: 'pizza' },
+  { id: 'candy', name: 'Конфета', cat: 'food', price: 130, body: ['#ff9ff3', '#f368e0', '#e056a0'], outline: '#7d1f5e', head: ['#ffc2f7', '#f368e0', '#e056a0'], pattern: 'candy' },
+  { id: 'lemon', name: 'Лимон', cat: 'food', price: 120, body: ['#fff59d', '#ffeb3b', '#fdd835'], outline: '#7a6b00', head: ['#fff9c4', '#ffeb3b', '#fdd835'], pattern: 'lemon' },
+  { id: 'berry', name: 'Ягода', cat: 'food', price: 140, body: ['#b76cf7', '#a03fe0', '#822ab8'], outline: '#3d1257', head: ['#cf9bf7', '#a03fe0', '#822ab8'], pattern: 'berry' },
+  { id: 'choco', name: 'Шоколад', cat: 'food', price: 150, body: ['#8b5a2b', '#724b23', '#5a3a1a'], outline: '#2a1808', head: ['#a9743f', '#724b23', '#5a3a1a'], pattern: 'choco' },
+  { id: 'mintchip', name: 'Мятное мороженое', cat: 'food', price: 170, body: ['#b6e9d0', '#8fdcb8', '#68c89a'], outline: '#2a6b4f', head: ['#d5f3e6', '#8fdcb8', '#68c89a'], pattern: 'mintchip' },
+
+  // == Космос ==
+  { id: 'galaxy', name: 'Галактика', cat: 'space', price: 300, body: ['#5b3a8e', '#7b3fa0', '#a04fc4'], outline: '#1c0f3d', head: ['#8a5bb5', '#7b3fa0', '#a04fc4'], pattern: 'stars', glow: '#a04fc4' },
+  { id: 'astronaut', name: 'Космонавт', cat: 'space', price: 320, body: ['#f5f7fa', '#e3e8ef', '#cdd5df'], outline: '#3a4656', head: ['#ffffff', '#eef1f6', '#dbe2ea'], pattern: 'astronaut', eyes: 'visor' },
+  { id: 'alien', name: 'Пришелец', cat: 'space', price: 280, body: ['#7cfc9e', '#46e0a5', '#22c39a'], outline: '#0a5a3f', head: ['#a8fed4', '#46e0a5', '#22c39a'], pattern: 'alien', eyes: 'alien' },
+  { id: 'robot', name: 'Робот', cat: 'space', price: 340, body: ['#b0bec5', '#90a4ae', '#78909c'], outline: '#2c3d4f', head: ['#cfd8dc', '#90a4ae', '#78909c'], pattern: 'robot', eyes: 'robot' },
+  { id: 'rocket', name: 'Ракета', cat: 'space', price: 310, body: ['#ff6b6b', '#ee5253', '#d13c3c'], outline: '#5c1212', head: ['#ffb8b8', '#ee5253', '#d13c3c'], pattern: 'rocket', glow: '#ff6b6b' },
+  { id: 'comet', name: 'Комета', cat: 'space', price: 290, body: ['#5bc8f0', '#2fa7de', '#1a86b8'], outline: '#0a3a55', head: ['#a4e6ff', '#2fa7de', '#1a86b8'], pattern: 'comet', glow: '#5bc8f0' },
+  { id: 'blackhole', name: 'Чёрная дыра', cat: 'space', price: 350, body: ['#4a4a5a', '#333343', '#1f1f2b'], outline: '#000', head: ['#5a5a6e', '#333343', '#1f1f2b'], pattern: 'blackhole', glow: '#8b5cf6' },
+  { id: 'aurora', name: 'Аврора', cat: 'space', price: 330, body: ['#7df9ff', '#3ddc97', '#21a3a8'], outline: '#0f4a50', head: ['#befaff', '#3ddc97', '#21a3a8'], pattern: 'aurora', glow: '#3ddc97' },
+
+  // == Фиолетовые ==
+  { id: 'grape', name: 'Виноград', cat: 'purple', price: 150, body: ['#b57edc', '#9b59b6', '#7d3c98'], outline: '#2e0e42', head: ['#d7b3ff', '#9b59b6', '#7d3c98'] },
+  { id: 'purplefire', name: 'Фиолетовое пламя', cat: 'purple', price: 260, body: ['#c39bff', '#8b5cf6', '#6d28d9'], outline: '#2e0e42', head: ['#e0c9ff', '#8b5cf6', '#6d28d9'], pattern: 'fire', glow: '#8b5cf6' },
+  { id: 'amethyst', name: 'Аметист', cat: 'purple', price: 180, body: ['#cf9fff', '#b06ff0', '#8f4fc8'], outline: '#3c1a56', head: ['#e4c6ff', '#b06ff0', '#8f4fc8'], pattern: 'gem', glow: '#b06ff0' },
+  { id: 'neonviolet', name: 'Неоновый фиолет', cat: 'purple', price: 220, body: ['#d46ff0', '#b31fd6', '#8d0fae'], outline: '#3a0245', head: ['#eda9ff', '#b31fd6', '#8d0fae'], pattern: 'neonstripes', glow: '#d46ff0' },
+
+  // == Синие ==
+  { id: 'ice', name: 'Лёд', cat: 'blue', price: 160, body: ['#aff4ff', '#6fd8ff', '#3fb8e8'], outline: '#0e4a63', head: ['#d9f9ff', '#6fd8ff', '#3fb8e8'], pattern: 'ice', glow: '#6fd8ff' },
+  { id: 'ocean', name: 'Океан', cat: 'blue', price: 170, body: ['#4fc3f7', '#039be5', '#0277bd'], outline: '#083a5c', head: ['#9bdcff', '#039be5', '#0277bd'], pattern: 'waves', glow: '#039be5' },
+  { id: 'bluefire', name: 'Голубое пламя', cat: 'blue', price: 250, body: ['#7cccff', '#38a7ff', '#0077e8'], outline: '#003a7a', head: ['#b8e4ff', '#38a7ff', '#0077e8'], pattern: 'fire', glow: '#38a7ff' },
+  { id: 'storm', name: 'Шторм', cat: 'blue', price: 210, body: ['#7f8fa6', '#57606f', '#34495e'], outline: '#161820', head: ['#a4b0be', '#57606f', '#34495e'], pattern: 'cloud', glow: '#57606f' },
+
+  // == Красные ==
+  { id: 'dragon', name: 'Дракон', cat: 'red', price: 300, body: ['#ff5a5a', '#e84040', '#c62f2f'], outline: '#5a0c0c', head: ['#ff8a8a', '#e84040', '#c62f2f'], pattern: 'dragon', glow: '#ff5a5a' },
+  { id: 'redfire', name: 'Красное пламя', cat: 'red', price: 250, body: ['#ffb199', '#ff6b4a', '#ff3b2f'], outline: '#6e1305', head: ['#ffcdb8', '#ff6b4a', '#ff3b2f'], pattern: 'fire', glow: '#ff6b4a' },
+  { id: 'ruby', name: 'Рубин', cat: 'red', price: 180, body: ['#ff6f6f', '#e03131', '#b71c1c'], outline: '#540707', head: ['#ffa3a3', '#e03131', '#b71c1c'], pattern: 'gem', glow: '#ff6f6f' },
+  { id: 'rose', name: 'Роза', cat: 'red', price: 170, body: ['#ff8fab', '#ff5d8f', '#e0456f'], outline: '#6e0f2b', head: ['#ffb6c9', '#ff5d8f', '#e0456f'], pattern: 'petal' },
+
+  // == Золотые/оранжевые ==
+  { id: 'gold', name: 'Золото', cat: 'gold', price: 400, body: ['#ffe066', '#ffd145', '#f0b429'], outline: '#7a5c00', head: ['#ffef8a', '#ffd145', '#f0b429'], pattern: 'gold', glow: '#ffd145' },
+  { id: 'sun', name: 'Солнце', cat: 'gold', price: 200, body: ['#ffee58', '#ffd600', '#f0b400'], outline: '#6e5a00', head: ['#fff59d', '#ffd600', '#f0b400'], pattern: 'sun', glow: '#ffd600' },
+  { id: 'honey', name: 'Мёд', cat: 'gold', price: 190, body: ['#ffc93c', '#ffad1f', '#f09100'], outline: '#6e3d00', head: ['#ffdb7a', '#ffad1f', '#f09100'], pattern: 'honeycomb' },
+  { id: 'magma', name: 'Магма', cat: 'gold', price: 280, body: ['#ffb300', '#ff6f00', '#e64a19'], outline: '#5e1a00', head: ['#ffd54f', '#ff6f00', '#e64a19'], pattern: 'magma', glow: '#ff6f00' },
+
+  // == Легендарные ==
+  { id: 'rainbow', name: 'Радуга', cat: 'legendary', price: 500, body: ['#ff6b6b', '#feca57', '#48dbfb'], outline: '#2c3e50', head: ['#ff9ff3', '#feca57', '#48dbfb'], pattern: 'rainbow', glow: '#feca57' },
+  { id: 'neon', name: 'Неон', cat: 'legendary', price: 450, body: ['#00ff88', '#00cc66', '#009944'], outline: '#003311', head: ['#66ffaa', '#00ff88', '#00cc66'], pattern: 'neon', glow: '#00ff88' },
+  { id: 'shadow', name: 'Тень', cat: 'legendary', price: 550, body: ['#6a6a7a', '#4a4a5a', '#2a2a38'], outline: '#000', head: ['#8a8a9a', '#4a4a5a', '#2a2a38'], pattern: 'shadow', glow: '#9b59b6' },
+  { id: 'crystal', name: 'Кристалл', cat: 'legendary', price: 520, body: ['#e0e6ff', '#c6d0ff', '#a3b8ff'], outline: '#3a4a86', head: ['#f0f2ff', '#c6d0ff', '#a3b8ff'], pattern: 'crystal', glow: '#c6d0ff' },
+  { id: 'phoenix', name: 'Феникс', cat: 'legendary', price: 600, body: ['#ff7b54', '#ff6b6b', '#e8455b'], outline: '#6e1018', head: ['#ffb08a', '#ff6b6b', '#e8455b'], pattern: 'phoenix', glow: '#ff6b6b' },
+  { id: 'godzilla', name: 'Годзилла', cat: 'legendary', price: 580, body: ['#2ecc71', '#1f8a4c', '#145a32'], outline: '#0a2e16', head: ['#58d68d', '#1f8a4c', '#145a32'], pattern: 'godzilla', glow: '#2ecc71', eyes: 'angry' },
+  { id: 'unicorn', name: 'Единорог', cat: 'legendary', price: 550, body: ['#fff0f7', '#ffd1ec', '#f5b8e0'], outline: '#8a4a6e', head: ['#ffd9ef', '#f5b8e0', '#e89ac8'], pattern: 'unicorn', glow: '#ff9ff3' }
+];
+
+const SKIN_NAMES = {};
+COSTUMES.forEach(c => { SKIN_NAMES[c.id] = c.name; });
+
+function getSkin(id) {
+  return COSTUMES.find(c => c.id === id) || COSTUMES[0];
+}
+function isSkinOwned(id) {
+  return ownedSkins.includes(id);
+}
 
 const AI_SKIN = { body: ['#c39bff', '#9b59b6', '#7d3c98'], outline: '#2e0e42', head: ['#d7b3ff', '#9b59b6', '#7d3c98'] };
 
@@ -692,9 +783,10 @@ function killPlayer() {
   speak('Игра окончена');
   if (customAudio) customAudio.pause();
   stopBgMusic();
+  const earned = awardCoins();
 
   if (snake) {
-    const skin = SKINS[settings.skin];
+    const skin = getSkin(settings.skin);
     for (const seg of snake) {
       for (let k = 0; k < 3; k++) {
         particles.push({
@@ -723,6 +815,12 @@ function killPlayer() {
     }
     gameOverTitle.textContent = 'Игра окончена!';
     finalScoreEl.textContent = score;
+    if (earnedCoinsEl && earned > 0) {
+      earnedCoinsEl.textContent = '🪙 +' + earned;
+      earnedCoinsEl.classList.remove('hidden');
+    } else if (earnedCoinsEl) {
+      earnedCoinsEl.classList.add('hidden');
+    }
     gameOverEl.classList.remove('hidden');
   }, 5000);
 }
@@ -737,10 +835,17 @@ function endRace(win) {
   if (win) unlockAchievement('race_win', { type: 'race_win' });
   if (customAudio) customAudio.pause();
   stopBgMusic();
+  const earned = awardCoins();
   setTimeout(() => {
     gameOverTitle.textContent = win ? '🏆 Победа!' : '😢 Поражение';
     finalScoreEl.textContent = score + ' : ' + aiScore;
     newRecordEl.classList.add('hidden');
+    if (earnedCoinsEl && earned > 0) {
+      earnedCoinsEl.textContent = '🪙 +' + earned;
+      earnedCoinsEl.classList.remove('hidden');
+    } else if (earnedCoinsEl) {
+      earnedCoinsEl.classList.add('hidden');
+    }
     gameOverEl.classList.remove('hidden');
     if (win) spawnConfetti();
   }, 1500);
@@ -810,8 +915,8 @@ function draw(progress) {
       if (Math.abs(seg.y - prev.y) > 1) py = seg.y;
       return { x: lerp(px, seg.x, progress), y: lerp(py, seg.y, progress) };
     });
-    drawSnakeBody(interp, SKINS[settings.skin]);
-    drawSnakeHead(interp[0].x, interp[0].y, CELL, direction || { x: 1, y: 0 }, SKINS[settings.skin]);
+    drawSnakeBody(interp, getSkin(settings.skin));
+    drawSnakeHead(interp[0].x, interp[0].y, CELL, direction || { x: 1, y: 0 }, getSkin(settings.skin));
   }
 
   if (aiSnake && aiSnake.length > 0 && aiAlive) {
@@ -883,9 +988,8 @@ function drawGrid() {
 function drawSnakeBody(segments, skin) {
   if (segments.length < 2) return;
   const points = segments.map(seg => ({ x: wx(seg.x) + CELL / 2, y: wy(seg.y) + CELL / 2 }));
-  const neon = settings.skin === 'neon';
   ctx.save();
-  if (neon) { ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 14; }
+  if (skin.glow) { ctx.shadowColor = skin.glow; ctx.shadowBlur = 14; }
   const runs = [];
   let currentRun = [points[0]];
   for (let i = 1; i < points.length; i++) {
@@ -922,6 +1026,7 @@ function drawSnakeBody(segments, skin) {
     ctx.strokeStyle = grad;
     ctx.lineWidth = CELL - 4;
     ctx.stroke();
+    if (skin.pattern) drawBodyPattern(run, skin.pattern, skin.outline);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     for (const p of run) {
       ctx.beginPath();
@@ -932,12 +1037,38 @@ function drawSnakeBody(segments, skin) {
   ctx.restore();
 }
 
+function drawBodyPattern(run, pattern, outline) {
+  const step = pattern === 'zebra' || pattern === 'candy' || pattern === 'neonstripes' ? 1 :
+    pattern === 'tiger' || pattern === 'giraffe' || pattern === 'egg' || pattern === 'fire' ? 2 : 2;
+  ctx.fillStyle = pattern === 'spots' || pattern === 'cow' || pattern === 'leopard' ? '#3a2a1a' :
+    pattern === 'zebra' || pattern === 'panda' ? '#1a1a1a' :
+    pattern === 'bee' ? '#3a3a00' :
+    pattern === 'ladybug' ? '#1a0a0a' :
+    pattern === 'watermelon' ? '#1f5a16' :
+    pattern === 'lemon' ? '#8a7a00' :
+    pattern === 'berry' ? '#4a2a5a' :
+    pattern === 'stars' || pattern === 'galaxy' || pattern === 'alien' ? '#fff' :
+    outline || 'rgba(0,0,0,0.35)';
+  for (let i = 0; i < run.length; i += step) {
+    const p = run[i];
+    if (pattern === 'bee' || pattern === 'candy' || pattern === 'zebra' || pattern === 'neonstripes') {
+      ctx.beginPath();
+      ctx.fillRect(p.x - CELL / 2, p.y - CELL / 2, CELL, CELL);
+    } else if (pattern === 'spots' || pattern === 'leopard' || pattern === 'cow') {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'panda' || pattern === 'ladybug' || pattern === 'berry' || pattern === 'choco' || pattern === 'watermelon') {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'stars' || pattern === 'galaxy') {
+      ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+}
+
 function drawSnakeHead(gx, gy, size, dir, skin) {
   const px = wx(gx), py = wy(gy);
   const cx = px + size / 2, cy = py + size / 2;
-  const neon = settings.skin === 'neon';
   ctx.save();
-  if (neon) { ctx.shadowColor = '#00ff88'; ctx.shadowBlur = 18; }
+  if (skin.glow) { ctx.shadowColor = skin.glow; ctx.shadowBlur = 18; }
   ctx.fillStyle = skin.outline;
   roundRect(px + 0.5, py + 0.5, size - 1, size - 1, 7);
   ctx.fill();
@@ -952,25 +1083,55 @@ function drawSnakeHead(gx, gy, size, dir, skin) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
-  ctx.strokeStyle = '#e74c3c';
-  ctx.lineWidth = 1.6;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(size / 2 - 4, 0);
-  ctx.lineTo(size / 2 + 1, 0);
-  ctx.moveTo(size / 2 + 1, 0);
-  ctx.lineTo(size / 2 + 3, -1.8);
-  ctx.moveTo(size / 2 + 1, 0);
-  ctx.lineTo(size / 2 + 3, 1.8);
-  ctx.stroke();
+  if (skin.eyes !== 'none') {
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 4, 0);
+    ctx.lineTo(size / 2 + 1, 0);
+    ctx.moveTo(size / 2 + 1, 0);
+    ctx.lineTo(size / 2 + 3, -1.8);
+    ctx.moveTo(size / 2 + 1, 0);
+    ctx.lineTo(size / 2 + 3, 1.8);
+    ctx.stroke();
+  }
+  const eyeStyle = skin.eyes || 'classic';
   const eyeFwd = size * 0.2, eyeSide = size * 0.24, eyeR = 2.6;
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#111';
-  ctx.beginPath(); ctx.arc(eyeFwd + 0.8, -eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(eyeFwd + 0.8, eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+  if (eyeStyle === 'classic' || eyeStyle === 'angry') {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(eyeFwd + 0.8, -eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd + 0.8, eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+    if (eyeStyle === 'angry') {
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(eyeFwd - 1, -eyeSide - 2.4); ctx.lineTo(eyeFwd + 3, -eyeSide + 1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(eyeFwd - 1, eyeSide + 2.4); ctx.lineTo(eyeFwd + 3, eyeSide - 1); ctx.stroke();
+    }
+  } else if (eyeStyle === 'visor') {
+    ctx.fillStyle = 'rgba(20,30,60,0.7)';
+    roundRect(-2, -eyeSide - 1, size * 0.7, eyeSide * 2 + 2, 3); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(eyeFwd + 4, -eyeSide + 2, 1.2, 0, Math.PI * 2); ctx.fill();
+  } else if (eyeStyle === 'alien') {
+    ctx.fillStyle = '#123'; ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, eyeR + 1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, eyeR + 1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b6ff3a'; ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, 1.4, 0, Math.PI * 2); ctx.fill();
+  } else if (eyeStyle === 'robot') {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, eyeR + 1, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, eyeR + 1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(eyeFwd, -eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd, eyeSide, 1.3, 0, Math.PI * 2); ctx.fill();
+  } else if (eyeStyle === 'bee') {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(eyeFwd + 2, -eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd + 2, eyeSide, eyeR, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(eyeFwd + 2.6, -eyeSide - 0.7, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(eyeFwd + 2.6, eyeSide - 0.7, 0.8, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -1193,11 +1354,191 @@ settingsBtn.addEventListener('click', () => {
 });
 closeSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
 
-bindGlassSelect(skinSel, (v) => { settings.skin = v; localStorage.setItem('snake-skin', v); });
+bindGlassSelect(skinSel, (v) => { if (isSkinOwned(v)) equipSkin(v); });
 bindGlassSelect(voiceSel, (v) => {
   settings.voiceGender = v;
   localStorage.setItem('snake-voice-gender', v);
   initVoice();
+});
+
+// ==================== ВАЛЮТА И МАГАЗИН ====================
+const CAT_NAMES = { all: 'Все', classic: 'Классика', animal: 'Животные', food: 'Еда', space: 'Космос', purple: 'Фиолетовые', blue: 'Синие', red: 'Красные', gold: 'Золотые', legendary: 'Легендарные' };
+
+function addCoins(amount) {
+  coins += amount;
+  localStorage.setItem('snake-coins', coins);
+  updateCoinUI();
+}
+function spendCoins(amount) {
+  if (coins < amount) return false;
+  coins -= amount;
+  localStorage.setItem('snake-coins', coins);
+  updateCoinUI();
+  return true;
+}
+function updateCoinUI() {
+  coinsEl.textContent = coins;
+  if (shopCoinsEl) shopCoinsEl.textContent = coins;
+}
+
+function awardCoins() {
+  const applesAward = (applesEaten || 0) * 2;
+  const scoreAward = Math.floor(Math.max(0, score) / 5);
+  const total = applesAward + scoreAward;
+  if (total > 0) {
+    addCoins(total);
+    return total;
+  }
+  return 0;
+}
+
+function equipSkin(id) {
+  if (!isSkinOwned(id)) return;
+  settings.skin = id;
+  activeSkin = id;
+  localStorage.setItem('snake-skin', id);
+  skinSel.setValue(id, SKIN_NAMES[id]);
+  renderShop();
+  renderSkinSelect();
+}
+
+function populateSkinSelectMenu() {
+  const menu = document.getElementById('skin-select-menu');
+  menu.innerHTML = '';
+  COSTUMES.forEach(c => {
+    if (!isSkinOwned(c.id)) return;
+    const opt = document.createElement('div');
+    opt.className = 'glass-select-option';
+    opt.dataset.value = c.id;
+    opt.textContent = c.name;
+    menu.appendChild(opt);
+  });
+  skinSel.options = menu.querySelectorAll('.glass-select-option');
+  skinSel.options.forEach(o => {
+    o.addEventListener('click', (e) => {
+      e.stopPropagation();
+      equipSkin(o.dataset.value);
+      skinSel.setValue(o.dataset.value, o.textContent);
+      skinSel.close();
+    });
+  });
+}
+function renderSkinSelect() {
+  populateSkinSelectMenu();
+  skinSel.setValue(settings.skin, SKIN_NAMES[settings.skin]);
+}
+
+function renderShopFilters() {
+  shopFilter.innerHTML = '';
+  Object.keys(CAT_NAMES).forEach(cat => {
+    const hasCat = COSTUMES.some(c => c.cat === (cat === 'all' ? c.cat : cat)) || cat === 'all';
+    if (cat !== 'all' && !COSTUMES.some(c => c.cat === cat)) return;
+    const btn = document.createElement('button');
+    btn.className = 'shop-filter-btn' + (shopFilterCat === cat ? ' active' : '');
+    btn.dataset.cat = cat;
+    btn.textContent = CAT_NAMES[cat];
+    btn.addEventListener('click', () => {
+      shopFilterCat = cat;
+      document.querySelectorAll('.shop-filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderShop();
+    });
+    shopFilter.appendChild(btn);
+  });
+}
+
+function renderShop() {
+  renderShopFilters();
+  shopGrid.innerHTML = '';
+  COSTUMES.forEach(c => {
+    if (shopFilterCat !== 'all' && c.cat !== shopFilterCat) return;
+    const owned = isSkinOwned(c.id);
+    const card = document.createElement('div');
+    card.className = 'shop-card-item' + (owned ? ' owned' : '') + (settings.skin === c.id ? ' equipped' : '');
+    card.dataset.id = c.id;
+
+    const preview = document.createElement('canvas');
+    preview.width = 60; preview.height = 40;
+    drawCostumePreview(preview, c);
+    const name = document.createElement('div');
+    name.className = 'shop-name';
+    name.textContent = c.name;
+    const price = document.createElement('div');
+    price.className = 'shop-price';
+    if (settings.skin === c.id) {
+      price.textContent = '✓ НАдет';
+    } else if (owned) {
+      price.textContent = 'Выбрать';
+    } else {
+      price.innerHTML = '🪙 ' + c.price;
+      if (c.cat === 'legendary') price.classList.add('legend');
+    }
+    card.appendChild(preview);
+    card.appendChild(name);
+    card.appendChild(price);
+
+    card.addEventListener('click', () => {
+      if (settings.skin === c.id) return;
+      if (owned) { equipSkin(c.id); playSfx(660, 0.1, 'sine'); return; }
+      if (spendCoins(c.price)) {
+        ownedSkins.push(c.id);
+        localStorage.setItem('snake-owned', JSON.stringify(ownedSkins));
+        equipSkin(c.id);
+        playSfx(880, 0.15, 'sine');
+        speak(SKIN_NAMES[c.id] + ' куплен!');
+        showToast('🪙 Куплено: ' + c.name);
+      } else {
+        playSfx(160, 0.2, 'sawtooth');
+        showToast('Не хватает монет');
+      }
+    });
+    shopGrid.appendChild(card);
+  });
+}
+
+function drawCostumePreview(canvas, c) {
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  const body = c.body[1];
+  const head = c.head[1];
+  const outline = c.outline;
+  if (c.glow) {
+    g.save();
+    g.shadowColor = c.glow;
+    g.shadowBlur = 12;
+  }
+  // body as a curved line
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const pts = [[8, 14], [14, 20], [22, 22], [30, 20], [36, 24]];
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.strokeStyle = outline; g.lineWidth = 11; g.stroke();
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.strokeStyle = body; g.lineWidth = 8; g.stroke();
+  if (c.pattern === 'zebra' || c.pattern === 'bee') {
+    g.fillStyle = outline;
+    pts.forEach((p, i) => { if (i % 2 === 0) { g.fillRect(p[0]-4, p[1]-4, 8, 8); } });
+  } else if (c.pattern === 'spots' || c.pattern === 'leopard') {
+    g.fillStyle = '#3a2a1a';
+    pts.forEach(p => { g.beginPath(); g.arc(p[0], p[1], 1.8, 0, Math.PI*2); g.fill(); });
+  }
+  // head
+  g.fillStyle = outline; g.beginPath(); g.arc(pts[4][0], pts[4][1], 8, 0, Math.PI*2); g.fill();
+  g.fillStyle = head; g.beginPath(); g.arc(pts[4][0], pts[4][1], 6, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(pts[4][0]+1, pts[4][1]-2, 1.6, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#111'; g.beginPath(); g.arc(pts[4][0]+1.6, pts[4][1]-2, 0.8, 0, Math.PI*2); g.fill();
+  if (c.glow) g.restore();
+}
+
+shopBtn.addEventListener('click', () => {
+  updateCoinUI();
+  renderShop();
+  shopModal.classList.remove('hidden');
+});
+closeShop.addEventListener('click', () => shopModal.classList.add('hidden'));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && shopModal && !shopModal.classList.contains('hidden')) shopModal.classList.add('hidden');
 });
 
 musicVolInput.addEventListener('input', () => {
@@ -1253,7 +1594,6 @@ themeBtn.addEventListener('click', () => {
   applyTheme();
 });
 
-skinSel.setValue(settings.skin, SKIN_NAMES[settings.skin]);
 voiceSel.setValue(settings.voiceGender, VOICE_NAMES[settings.voiceGender]);
 musicVolInput.value = settings.musicVolume;
 sfxVolInput.value = settings.sfxVolume;
@@ -1262,6 +1602,8 @@ sfxToggle.checked = settings.sfxOn;
 stepToggle.checked = settings.stepOn;
 voiceToggle.checked = settings.voiceOn;
 applyTheme();
+renderSkinSelect();
+updateCoinUI();
 
 initAudio();
 initVoice();

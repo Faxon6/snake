@@ -67,6 +67,85 @@ h1 { margin: 0; }
 .score { font-size: 18px; text-align: center; }
 .combo-label { color: #ffb300; font-weight: 600; }
 
+.page-corner.shop-pos { left: 144px; }
+body.mode-mobile .page-corner.shop-pos { left: 108px; }
+
+.coin-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  background: rgba(255, 215, 0, 0.12);
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffd145;
+}
+.coin-icon { font-size: 15px; }
+.shop-coins { font-size: 14px; padding: 4px 12px; margin-right: 8px; }
+
+.shop-card { max-width: 560px; }
+.shop-card .glass-header { align-items: center; gap: 10px; }
+.shop-filter {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 22px 0;
+  position: relative;
+  z-index: 1;
+}
+.shop-filter-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.08);
+  color: var(--glass-text);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.shop-filter-btn.active {
+  border-color: #ffd145;
+  background: rgba(255,215,0,0.2);
+  color: #ffd145;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  padding: 14px 22px 22px;
+  overflow-y: auto;
+  position: relative;
+  z-index: 1;
+}
+body.mode-mobile .shop-grid { grid-template-columns: repeat(2, 1fr); }
+.shop-card-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--glass-border);
+  background: rgba(255,255,255,0.06);
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s;
+  text-align: center;
+}
+.shop-card-item canvas { width: 60px; height: 40px; }
+.shop-card-item:active { transform: scale(0.96); }
+.shop-card-item.owned { border-color: rgba(74,222,128,0.5); }
+.shop-card-item.equipped {
+  border-color: #ffd145;
+  background: rgba(255,215,0,0.12);
+  box-shadow: 0 0 18px rgba(255,215,0,0.3);
+}
+.shop-name { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.shop-price { font-size: 13px; color: var(--glass-sub); }
+.shop-price.legend { color: #ffd145; font-weight: 600; }
+.earned-coins { color: #ffd145; font-weight: 600; margin: 4px 0; }
+
 .shake { animation: shake 0.5s ease-in-out; }
 @keyframes shake {
   0%, 100% { transform: translate(0, 0); }
