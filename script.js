@@ -448,7 +448,18 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function wx(gx) { return (gx - cameraX) * CELL; }
 function wy(gy) { return (gy - cameraY) * CELL; }
 
+function setupCanvasDPR() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const displayW = CANVAS_W, displayH = CANVAS_H;
+  if (canvas.width !== displayW * dpr || canvas.height !== displayH * dpr) {
+    canvas.width = displayW * dpr;
+    canvas.height = displayH * dpr;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function init() {
+  setupCanvasDPR();
   if (fieldSize === 'large') {
     worldCols = 63; worldRows = 63;
   } else {
@@ -903,7 +914,7 @@ function renderLoop(now) {
 }
 
 function draw(progress) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   drawStars();
   if (worldCols > CANVAS_W / CELL || worldRows > CANVAS_H / CELL) drawGrid();
 
@@ -1037,31 +1048,58 @@ function drawSnakeBody(segments, skin) {
   ctx.restore();
 }
 
-function drawBodyPattern(run, pattern, outline) {
-  const step = pattern === 'zebra' || pattern === 'candy' || pattern === 'neonstripes' ? 1 :
-    pattern === 'tiger' || pattern === 'giraffe' || pattern === 'egg' || pattern === 'fire' ? 2 : 2;
-  ctx.fillStyle = pattern === 'spots' || pattern === 'cow' || pattern === 'leopard' ? '#3a2a1a' :
-    pattern === 'zebra' || pattern === 'panda' ? '#1a1a1a' :
-    pattern === 'bee' ? '#3a3a00' :
-    pattern === 'ladybug' ? '#1a0a0a' :
+function drawBodyPattern(points, pattern, outline) {
+  // Рисуем узор вдоль центральной линии змейки, обрезая по телу
+  const dark = pattern === 'spots' || pattern === 'leopard' || pattern === 'cow' || pattern === 'choco' ? 'rgba(40,30,20,0.9)' :
+    pattern === 'zebra' || pattern === 'panda' ? 'rgba(15,15,15,0.92)' :
+    pattern === 'bee' || pattern === 'candy' || pattern === 'neonstripes' ? 'rgba(20,20,20,0.9)' :
+    pattern === 'ladybug' ? 'rgba(90,10,10,0.9)' :
     pattern === 'watermelon' ? '#1f5a16' :
-    pattern === 'lemon' ? '#8a7a00' :
-    pattern === 'berry' ? '#4a2a5a' :
+    pattern === 'lemon' ? '#c9b700' :
+    pattern === 'berry' ? '#6a2a8a' :
     pattern === 'stars' || pattern === 'galaxy' || pattern === 'alien' ? '#fff' :
-    outline || 'rgba(0,0,0,0.35)';
-  for (let i = 0; i < run.length; i += step) {
-    const p = run[i];
-    if (pattern === 'bee' || pattern === 'candy' || pattern === 'zebra' || pattern === 'neonstripes') {
+    (outline || 'rgba(0,0,0,0.4)');
+
+  // Штрихи поперёк тела через каждый сегмент
+  const stripePat = pattern === 'bee' || pattern === 'zebra' || pattern === 'candy' || pattern === 'neonstripes' || pattern === 'tiger';
+  const dotPat = pattern === 'spots' || pattern === 'leopard' || pattern === 'panda' || pattern === 'ladybug' || pattern === 'berry' || pattern === 'watermelon' || pattern === 'choco' || pattern === 'cow';
+
+  ctx.save();
+  // Клип: повторяем форму тела (округлая полоса шириной CELL-4)
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = CELL - 4;
+  ctx.stroke();
+  ctx.clip();
+
+  const stride = stripePat ? 1 : 2;
+  for (let i = 1; i < points.length; i += stride) {
+    const p0 = points[i - 1], p1 = points[i];
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len; // нормаль
+    if (stripePat) {
+      ctx.fillStyle = dark;
       ctx.beginPath();
-      ctx.fillRect(p.x - CELL / 2, p.y - CELL / 2, CELL, CELL);
-    } else if (pattern === 'spots' || pattern === 'leopard' || pattern === 'cow') {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
-    } else if (pattern === 'panda' || pattern === 'ladybug' || pattern === 'berry' || pattern === 'choco' || pattern === 'watermelon') {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2); ctx.fill();
-    } else if (pattern === 'stars' || pattern === 'galaxy') {
-      ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.moveTo(p0.x + nx * 2.5, p0.y + ny * 2.5);
+      ctx.lineTo(p1.x + nx * 2.5, p1.y + ny * 2.5);
+      ctx.lineTo(p1.x - nx * 2.5, p1.y - ny * 2.5);
+      ctx.lineTo(p0.x - nx * 2.5, p0.y - ny * 2.5);
+      ctx.closePath();
+      ctx.fill();
+    } else if (dotPat) {
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, 1.6, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'stars' || pattern === 'galaxy' || pattern === 'alien') {
+      ctx.globalAlpha = 0.85; ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.arc(p1.x, p1.y, 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
+
+  ctx.restore();
 }
 
 function drawSnakeHead(gx, gy, size, dir, skin) {
