@@ -1429,6 +1429,8 @@ function spendCoins(amount) {
 function updateCoinUI() {
   coinsEl.textContent = coins;
   if (shopCoinsEl) shopCoinsEl.textContent = coins;
+  const menuCoinsEl = document.getElementById('menu-coins');
+  if (menuCoinsEl) menuCoinsEl.textContent = coins;
 }
 
 function awardCoins() {

@@ -96,51 +96,184 @@
     </div>
   </div>
 
-  <div id="main-menu" class="overlay-full hidden">
-    <div class="glass-card main-menu-card">
-      <div class="glass-header">
-        <h2>🐍 Змейка</h2>
-      </div>
+  <div id="main-menu" class="main-menu hidden">
+    <div class="menu-bg" aria-hidden="true">
+      <span class="menu-orb orb-1"></span>
+      <span class="menu-orb orb-2"></span>
+      <span class="menu-orb orb-3"></span>
+    </div>
 
-      <div class="settings-list">
-
-        <div class="setting-group">
-          <div class="group-title">Режим игры</div>
-          <div class="field-choice mode-choice" data-mode="normal">
-            <div class="field-choice-title">Обычный</div>
-            <div class="field-choice-desc">Классическая змейка</div>
-          </div>
-          <div class="field-choice mode-choice" data-mode="race">
-            <div class="field-choice-title">Гонка с ИИ</div>
-            <div class="field-choice-desc">Кто первый наберёт 20 очков</div>
+    <div class="menu-shell">
+      <header class="menu-top">
+        <div class="menu-brand">
+          <div class="menu-logo">🐍</div>
+          <div>
+            <div class="menu-title">Змейка</div>
+            <div class="menu-subtitle">Выбери режим — и вперёд!</div>
           </div>
         </div>
+        <div class="menu-wallet"><span class="coin-icon">🪙</span> <span id="menu-coins">0</span></div>
+      </header>
 
-        <div class="setting-group" id="field-choice-group">
-          <div class="group-title">Размер поля</div>
-          <div class="field-choice" data-size="small">
-            <div class="field-choice-title">Стандартное</div>
-            <div class="field-choice-desc">20×20 · классика</div>
-          </div>
-          <div class="field-choice" data-size="large">
-            <div class="field-choice-title">Большое</div>
-            <div class="field-choice-desc">63×63 · с камерой</div>
-          </div>
+      <section class="menu-section">
+        <div class="menu-section-title"><span>Режим игры</span></div>
+        <div class="mode-grid">
+          <button class="menu-tile mode-choice" data-mode="normal" type="button">
+            <div class="tile-art">
+              <svg viewBox="0 0 260 150" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="mcls-snake" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#7de2a3"/>
+                    <stop offset="1" stop-color="#22a355"/>
+                  </linearGradient>
+                  <radialGradient id="mcls-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#4ade80" stop-opacity=".35"/>
+                    <stop offset="1" stop-color="#4ade80" stop-opacity="0"/>
+                  </radialGradient>
+                  <pattern id="mcls-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+                  </pattern>
+                </defs>
+                <rect width="260" height="150" fill="url(#mcls-grid)"/>
+                <ellipse cx="130" cy="82" rx="115" ry="58" fill="url(#mcls-glow)"/>
+                <path d="M38 114 C68 114 68 80 98 80 C128 80 128 110 158 110 C182 110 188 88 204 88"
+                      fill="none" stroke="#145a32" stroke-width="22" stroke-linecap="round"/>
+                <path d="M38 114 C68 114 68 80 98 80 C128 80 128 110 158 110 C182 110 188 88 204 88"
+                      fill="none" stroke="url(#mcls-snake)" stroke-width="16" stroke-linecap="round"/>
+                <circle cx="207" cy="88" r="14" fill="#145a32"/>
+                <circle cx="207" cy="88" r="11" fill="#4ade80"/>
+                <circle cx="211" cy="84" r="3.2" fill="#fff"/>
+                <circle cx="212" cy="84" r="1.6" fill="#111"/>
+                <g class="tile-float">
+                  <circle cx="78" cy="50" r="13" fill="#e53935"/>
+                  <circle cx="74" cy="46" r="3" fill="#ff8a80" opacity=".8"/>
+                  <path d="M78 38 q6 -8 12 -6 q-4 7 -12 6" fill="#7cb342"/>
+                  <rect x="76.5" y="34" width="3" height="6" rx="1.5" fill="#6d4c41"/>
+                </g>
+                <g fill="#feca57" class="tile-twinkle">
+                  <circle cx="160" cy="38" r="2"/>
+                  <circle cx="204" cy="58" r="1.5"/>
+                  <circle cx="46" cy="70" r="1.5"/>
+                </g>
+              </svg>
+            </div>
+            <div class="tile-info">
+              <div class="tile-name">Обычный</div>
+              <div class="tile-desc">Классика: собирай яблоки и бей рекорд</div>
+            </div>
+            <span class="tile-check">✓</span>
+          </button>
+
+          <button class="menu-tile mode-choice" data-mode="race" type="button">
+            <div class="tile-art">
+              <svg viewBox="0 0 260 150" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="mrace-green" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#7de2a3"/>
+                    <stop offset="1" stop-color="#22a355"/>
+                  </linearGradient>
+                  <linearGradient id="mrace-purple" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#d7b3ff"/>
+                    <stop offset="1" stop-color="#8b5cf6"/>
+                  </linearGradient>
+                  <radialGradient id="mrace-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#a855f7" stop-opacity=".35"/>
+                    <stop offset="1" stop-color="#a855f7" stop-opacity="0"/>
+                  </radialGradient>
+                  <pattern id="mrace-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+                  </pattern>
+                </defs>
+                <rect width="260" height="150" fill="url(#mrace-grid)"/>
+                <ellipse cx="130" cy="75" rx="115" ry="60" fill="url(#mrace-glow)"/>
+                <!-- зелёная змейка (игрок) -->
+                <path d="M22 112 C54 112 54 96 86 96 C116 96 122 118 154 118"
+                      fill="none" stroke="#145a32" stroke-width="20" stroke-linecap="round"/>
+                <path d="M22 112 C54 112 54 96 86 96 C116 96 122 118 154 118"
+                      fill="none" stroke="url(#mrace-green)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="160" cy="118" r="12" fill="#145a32"/>
+                <circle cx="160" cy="118" r="9" fill="#4ade80"/>
+                <circle cx="163" cy="115" r="2.6" fill="#fff"/>
+                <circle cx="164" cy="115" r="1.3" fill="#111"/>
+                <!-- фиолетовая змейка (ИИ) -->
+                <path d="M22 46 C54 46 54 34 86 34 C116 34 122 56 152 56"
+                      fill="none" stroke="#2e0e42" stroke-width="20" stroke-linecap="round"/>
+                <path d="M22 46 C54 46 54 34 86 34 C116 34 122 56 152 56"
+                      fill="none" stroke="url(#mrace-purple)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="158" cy="56" r="12" fill="#2e0e42"/>
+                <circle cx="158" cy="56" r="9" fill="#c39bff"/>
+                <circle cx="161" cy="53" r="2.6" fill="#fff"/>
+                <circle cx="162" cy="53" r="1.3" fill="#111"/>
+                <!-- финишный флажок -->
+                <g class="tile-float">
+                  <rect x="214" y="44" width="4" height="66" rx="2" fill="#e2e8f0"/>
+                  <path d="M218 46 h30 v18 h-30 z" fill="#f8fafc"/>
+                  <path d="M218 46 h10 v6 h-10 z M228 52 h10 v6 h-10 z M218 58 h10 v6 h-10 z" fill="#1e293b"/>
+                  <circle cx="216" cy="42" r="4" fill="#feca57"/>
+                </g>
+                <g fill="#feca57" class="tile-twinkle">
+                  <circle cx="190" cy="96" r="2"/>
+                  <circle cx="44" cy="86" r="1.5"/>
+                </g>
+              </svg>
+            </div>
+            <div class="tile-info">
+              <div class="tile-name">Гонка с ИИ</div>
+              <div class="tile-desc">Кто первый наберёт 20 очков</div>
+            </div>
+            <span class="tile-check">✓</span>
+          </button>
         </div>
+      </section>
 
-        <div class="setting-group">
-          <div class="group-title">Скорость</div>
-          <div class="speed-buttons">
-            <button data-speed="200" class="speed-btn">🐢 Медленно</button>
-            <button data-speed="120" class="speed-btn active">🚶 Нормально</button>
-            <button data-speed="70" class="speed-btn">🐇 Быстро</button>
-          </div>
+      <section class="menu-section" id="field-choice-group">
+        <div class="menu-section-title"><span>Размер поля</span></div>
+        <div class="field-grid">
+          <button class="menu-tile menu-tile-sm field-choice" data-size="small" type="button">
+            <div class="tile-icon">
+              <svg viewBox="0 0 48 48">
+                <rect x="7" y="7" width="34" height="34" rx="6" fill="rgba(74,222,128,.12)" stroke="#4ade80" stroke-width="1.6"/>
+                <path d="M18 7v34M29 7v34M7 18h34M7 29h34" stroke="rgba(74,222,128,.45)" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div class="tile-info">
+              <div class="tile-name">Стандартное</div>
+              <div class="tile-desc">20×20 · классика</div>
+            </div>
+            <span class="tile-check">✓</span>
+          </button>
+
+          <button class="menu-tile menu-tile-sm field-choice" data-size="large" type="button">
+            <div class="tile-icon">
+              <svg viewBox="0 0 48 48">
+                <rect x="9" y="9" width="30" height="30" rx="5" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-width="1.6"/>
+                <path d="M18 9v30M27 9v30M36 9v30M9 18h30M9 27h30" stroke="rgba(56,189,248,.4)" stroke-width="1"/>
+                <path d="M6 14V6h8M42 14V6h-8M6 34v8h8M42 34v8h-8" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="tile-info">
+              <div class="tile-name">Большое</div>
+              <div class="tile-desc">63×63 · с камерой</div>
+            </div>
+            <span class="tile-check">✓</span>
+          </button>
         </div>
+      </section>
 
-      </div>
+      <section class="menu-section">
+        <div class="menu-section-title"><span>Скорость</span></div>
+        <div class="speed-buttons">
+          <button data-speed="200" class="speed-btn" type="button"><span class="speed-emoji">🐢</span><span>Медленно</span></button>
+          <button data-speed="120" class="speed-btn active" type="button"><span class="speed-emoji">🚶</span><span>Нормально</span></button>
+          <button data-speed="70" class="speed-btn" type="button"><span class="speed-emoji">🐇</span><span>Быстро</span></button>
+        </div>
+      </section>
 
       <div class="menu-actions">
-        <button id="start-btn" class="big-btn">Начать игру</button>
+        <button id="start-btn" class="start-play-btn" type="button">
+          <span class="start-play-icon">▶</span>
+          <span class="start-play-label">Играть</span>
+        </button>
       </div>
     </div>
   </div>
