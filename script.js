@@ -1627,14 +1627,30 @@ function drawCostumePreview(canvas, c, scale = 1) {
   g.restore();
 }
 
-shopBtn.addEventListener('click', () => {
+let shopPausedGame = false;
+
+function openShop() {
   updateCoinUI();
   renderShop();
+  if (started && !gameOver && !paused) {
+    togglePause();
+    shopPausedGame = true;
+  } else {
+    shopPausedGame = false;
+  }
   shopModal.classList.remove('hidden');
-});
-closeShop.addEventListener('click', () => shopModal.classList.add('hidden'));
+}
+function closeShopModal() {
+  if (shopModal.classList.contains('hidden')) return;
+  shopModal.classList.add('hidden');
+  if (shopPausedGame && paused && started && !gameOver) togglePause();
+  shopPausedGame = false;
+}
+
+shopBtn.addEventListener('click', openShop);
+closeShop.addEventListener('click', closeShopModal);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && shopModal && !shopModal.classList.contains('hidden')) shopModal.classList.add('hidden');
+  if (e.key === 'Escape' && shopModal && !shopModal.classList.contains('hidden')) closeShopModal();
 });
 
 musicVolInput.addEventListener('input', () => {
