@@ -711,18 +711,22 @@ function tick() {
       combo++;
       comboMultiplier = Math.min(5, 1 + Math.floor(combo / 4));
     }
+    const prevMult = comboMultEl.textContent;
     if (comboMultiplier > 1) {
       comboEl.classList.remove('hidden');
       comboMultEl.textContent = comboMultiplier;
+      if (String(comboMultiplier) !== prevMult) bump(comboEl);
     } else {
       comboEl.classList.add('hidden');
     }
 
     applesEaten++;
     applesEl.textContent = applesEaten;
+    bump(applesEl);
 
     score += ft.score * comboMultiplier;
     scoreEl.textContent = score;
+    bump(scoreEl);
     lengthEl.textContent = snake.length;
 
     playSfx(ft.sound.freq, ft.sound.dur, ft.sound.wave);
@@ -818,6 +822,7 @@ function killPlayer() {
       bestScore = score;
       localStorage.setItem('snake-best', bestScore);
       bestEl.textContent = bestScore;
+      bump(bestEl);
       newRecordEl.classList.remove('hidden');
       spawnConfetti();
       speak('Новый рекорд!');
@@ -1222,6 +1227,13 @@ function showToast(text) {
   achToast.textContent = text;
   achToast.classList.remove('hidden');
   setTimeout(() => achToast.classList.add('hidden'), 2500);
+}
+
+function bump(el) {
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
 }
 
 function renderAchievements() {

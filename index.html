@@ -17,13 +17,26 @@
 
   <h1>🐍 Змейка</h1>
   <div class="coin-bar"><span class="coin-icon">🪙</span> <span id="coins">0</span></div>
-  <div class="score">
-    Счёт: <span id="score">0</span> ·
-    Рекорд: <span id="best">0</span> ·
-    Длина: <span id="length">3</span>
-    <span class="score-sep"> · </span>Яблоки: <span id="apples">0</span>
-    <span id="combo-el" class="hidden"> · <span class="combo-label">Комбо ×<span id="combo-mult">1</span></span></span>
-    <span id="ai-score-wrap" class="hidden"> · ИИ: <span id="ai-score">0</span></span>
+  <div class="hud">
+    <div class="hud-main">
+      <div class="hud-chip hud-score">
+        <span class="hud-label">Счёт</span>
+        <span id="score" class="hud-value">0</span>
+      </div>
+      <div class="hud-chip hud-best">
+        <span class="hud-label">🏆 Рекорд</span>
+        <span id="best" class="hud-value">0</span>
+      </div>
+      <div id="ai-score-wrap" class="hud-chip hud-ai hidden">
+        <span class="hud-label">🤖 ИИ</span>
+        <span id="ai-score" class="hud-value">0</span>
+      </div>
+    </div>
+    <div class="hud-sub">
+      <span class="hud-pill">📏 Длина <b id="length">3</b></span>
+      <span class="hud-pill">🍎 <b id="apples">0</b></span>
+      <span id="combo-el" class="hud-combo hidden">🔥 Комбо ×<b id="combo-mult">1</b></span>
+    </div>
   </div>
 
   <div class="game-container">
