@@ -395,13 +395,26 @@
     </div>
   </div>
 
-  <div id="shop-modal" class="overlay-full hidden">
-    <div class="glass-card shop-card">
-      <div class="glass-header">
-        <h2>🛒 Магазин скинов</h2>
-        <span class="coin-bar shop-coins"><span class="coin-icon">🪙</span> <span id="shop-coins">0</span></span>
-        <button id="close-shop" class="glass-close" title="Закрыть">✕</button>
-      </div>
+  <div id="shop-modal" class="shop-screen hidden">
+    <div class="menu-bg" aria-hidden="true">
+      <span class="menu-orb orb-1"></span>
+      <span class="menu-orb orb-2"></span>
+      <span class="menu-orb orb-3"></span>
+    </div>
+    <div class="shop-shell">
+      <header class="menu-top shop-top">
+        <div class="menu-brand">
+          <div class="menu-logo shop-logo">🛒</div>
+          <div>
+            <div class="menu-title shop-title">Магазин скинов</div>
+            <div class="menu-subtitle">Новые костюмы за монеты</div>
+          </div>
+        </div>
+        <div class="shop-top-right">
+          <span class="coin-bar shop-coins"><span class="coin-icon">🪙</span> <span id="shop-coins">0</span></span>
+          <button id="close-shop" class="shop-close" title="Закрыть">✕</button>
+        </div>
+      </header>
       <div class="shop-filter" id="shop-filter">
         <button class="shop-filter-btn active" data-cat="all">Все</button>
       </div>

@@ -1132,4 +1132,117 @@ body.theme-light .speed-btn.active { color: #92400e; }
 body.mode-mobile .speed-btn { font-size: 12.5px; padding: 10px 4px; gap: 4px; }
 body.mode-mobile .menu-tile-sm { padding: 10px; gap: 8px; min-height: 66px; }
 
+/* ============================================================
+   МАГАЗИН (в стиле главного меню)
+   ============================================================ */
+.shop-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 76px 16px 28px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(74,222,128,.10), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgba(168,85,247,.14), transparent 55%),
+    linear-gradient(180deg, #0b0b16 0%, #0e0e1e 55%, #12102a 100%);
+  color: var(--glass-text);
+  -webkit-tap-highlight-color: transparent;
+}
+body.theme-light .shop-screen {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(74,222,128,.18), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgba(168,85,247,.16), transparent 55%),
+    linear-gradient(180deg, #eef1f7 0%, #e8ecf5 100%);
+}
+.shop-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+  animation: shopShellIn .4s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes shopShellIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.shop-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.shop-top-right { display: flex; align-items: center; gap: 8px; }
+.shop-logo { width: 46px; height: 46px; font-size: 22px; border-radius: 14px; }
+.shop-title {
+  font-size: 24px;
+  background: linear-gradient(90deg, #ffd145, #ffe9a8 45%, #4ade80);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px rgba(255,209,69,.25));
+}
+.shop-close {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--glass-text);
+  font-size: 17px;
+  font-family: inherit;
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1), border-color .2s, background .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.shop-close:hover { transform: rotate(90deg) scale(1.08); border-color: rgba(255,255,255,.5); background: rgba(255,255,255,.12); }
+.shop-screen .shop-filter { padding: 0; gap: 8px; }
+.shop-screen .shop-filter-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  transition: transform .15s, border-color .2s, background .2s, box-shadow .2s, color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.shop-screen .shop-filter-btn:hover { transform: translateY(-2px); border-color: rgba(255,209,69,.6); }
+.shop-screen .shop-filter-btn.active {
+  border-color: #ffd145;
+  background: linear-gradient(180deg, rgba(255,209,69,.28), rgba(255,209,69,.08));
+  box-shadow: 0 0 0 1px rgba(255,209,69,.4), 0 0 18px rgba(255,209,69,.28);
+  color: #ffe08a;
+}
+body.theme-light .shop-screen .shop-filter-btn { background: rgba(255,255,255,.55); }
+body.theme-light .shop-screen .shop-filter-btn.active { color: #92400e; }
+.shop-screen .shop-grid {
+  padding: 4px 2px 26px;
+  overflow-y: visible;
+}
+.shop-card-item {
+  animation: shopCardIn .35s cubic-bezier(.2,.8,.2,1) backwards;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+@keyframes shopCardIn {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.shop-card-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,.38);
+  box-shadow: 0 8px 20px rgba(0,0,0,.28);
+}
+.shop-card-item:active { transform: scale(.96); }
+.shop-card-item.equipped:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(255,209,69,.6), 0 0 24px rgba(255,209,69,.45);
+}
+
+@media (max-width: 560px) {
+  .shop-screen { padding: 68px 12px 20px; }
+  .shop-logo { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+  .shop-title { font-size: 20px; }
+  .shop-close { width: 36px; height: 36px; font-size: 15px; }
+  .shop-screen .shop-filter-btn { padding: 6px 11px; font-size: 12px; }
+}
+body.mode-mobile .shop-screen { padding: 68px 12px 20px; }
+
 .hidden { display: none !important; }

@@ -1502,12 +1502,13 @@ function renderShopFilters() {
 function renderShop() {
   renderShopFilters();
   shopGrid.innerHTML = '';
-  COSTUMES.forEach(c => {
+  COSTUMES.forEach((c, idx) => {
     if (shopFilterCat !== 'all' && c.cat !== shopFilterCat) return;
     const owned = isSkinOwned(c.id);
     const card = document.createElement('div');
     card.className = 'shop-card-item' + (owned ? ' owned' : '') + (settings.skin === c.id ? ' equipped' : '');
     card.dataset.id = c.id;
+    card.style.setProperty('--i', Math.min(idx, 12));
 
     const preview = document.createElement('canvas');
     const pScale = (window.devicePixelRatio || 1);
