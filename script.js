@@ -833,7 +833,7 @@ function killPlayer() {
       earnedCoinsEl.classList.add('hidden');
     }
     gameOverEl.classList.remove('hidden');
-  }, 5000);
+  }, 1000);
 }
 
 function endRace(win) {
