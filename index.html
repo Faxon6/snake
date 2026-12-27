@@ -271,6 +271,27 @@
       <path d="M11.2 16.2c.3-.4.5-.6.8-.6s.5.2.8.6c-.3.4-.5.6-.8.6s-.5-.2-.8-.6z" style="fill: #fb7185; stroke: none"/>
       <path d="M12 16.8v1M12 17.8c-.5.6-1.2.7-1.8.3M12 17.8c.5.6 1.2.7 1.8.3" stroke-width="1.3" style="stroke: var(--i1, #94a3b8)"/>
     </symbol>
+    <symbol id="i-vibrate" viewBox="0 0 24 24">
+      <rect x="8.4" y="4.4" width="7.2" height="15.2" rx="2" style="fill: var(--i2, #38bdf8); fill-opacity: .3; stroke: var(--i1, #94a3b8)"/>
+      <path d="M10.8 17.2h2.4" style="stroke: var(--i1, #94a3b8)"/>
+      <path d="M5.7 9.4c-.8 1.3-.8 3.1 0 4.4M3.5 7.6c-1.5 2.2-1.5 5.4 0 7.6M18.3 9.4c.8 1.3.8 3.1 0 4.4M20.5 7.6c1.5 2.2 1.5 5.4 0 7.6" style="stroke: var(--i3, #f59e0b)"/>
+    </symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24">
+      <rect x="5.2" y="4" width="13.6" height="17" rx="2.4" style="fill: var(--i2, #f8fafc); fill-opacity: .95; stroke: var(--i1, #94a3b8)"/>
+      <rect x="8.6" y="2.6" width="6.8" height="3.2" rx="1.4" style="fill: var(--i3, #64748b); stroke: var(--i3, #64748b)"/>
+      <path d="M7.8 9.6l1.2 1.2 2.5-2.6M7.8 14.8l1.2 1.2 2.5-2.6" style="stroke: #22c55e"/>
+      <path d="M13.8 9.8h2.4M13.8 15h2.4M7.8 18.4h8.4" style="stroke: var(--i1, #94a3b8); stroke-width: 1.4"/>
+    </symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24">
+      <path d="M4 19.4h16" style="stroke: var(--i1, #94a3b8)"/>
+      <rect x="5.8" y="10.4" width="3" height="7.6" rx="1" style="fill: #38bdf8; stroke: none"/>
+      <rect x="10.5" y="6.6" width="3" height="11.4" rx="1" style="fill: #ef4444; stroke: none"/>
+      <rect x="15.2" y="8.6" width="3" height="9.4" rx="1" style="fill: #22c55e; stroke: none"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3.8v10.4M7.8 10.4l4.2 4.2 4.2-4.2" style="stroke: var(--i1, #38bdf8)"/>
+      <path d="M4.4 16.6v2.2a1.6 1.6 0 0 0 1.6 1.6h12a1.6 1.6 0 0 0 1.6-1.6v-2.2" style="stroke: var(--i2, #94a3b8)"/>
+    </symbol>
   </svg>
 
   <button id="menu-btn" class="page-corner top-left" title="Выйти в меню"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button>
@@ -298,7 +319,7 @@
     <div class="hud-sub">
       <span class="hud-pill"><svg class="ico" aria-hidden="true"><use href="#i-ruler"></use></svg>Длина <b id="length">3</b></span>
       <span class="hud-pill"><svg class="ico ico-apple" aria-hidden="true"><use href="#i-apple"></use></svg><b id="apples">0</b></span>
-      <span id="combo-el" class="hud-combo hidden"><svg class="ico" aria-hidden="true"><use href="#i-flame"></use></svg>Комбо ×<b id="combo-mult">1</b></span>
+      <span id="combo-el" class="hud-combo hidden"><svg class="ico" aria-hidden="true"><use href="#i-flame"></use></svg><span class="combo-label">Комбо ×<b id="combo-mult">1</b></span><span class="combo-timer"><i id="combo-timer-fill"></i></span></span>
     </div>
   </div>
 
@@ -312,6 +333,10 @@
       <h2><svg class="ico" aria-hidden="true"><use href="#i-pause"></use></svg>Пауза</h2>
       <p>Нажми Пробел или кнопку ниже, чтобы продолжить</p>
       <button id="resume-btn" class="big-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg>Продолжить</button>
+      <div class="pause-extra">
+        <button id="pause-settings-btn" class="glass-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg>Настройки</button>
+        <button id="pause-shop-btn" class="glass-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg>Магазин</button>
+      </div>
     </div>
 
     <div id="game-over" class="overlay hidden">
@@ -319,11 +344,11 @@
       <p>Счёт: <span id="final-score">0</span></p>
       <p id="earned-coins" class="earned-coins hidden"></p>
       <p id="new-record" class="hidden"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg>Новый рекорд!</p>
+      <button id="continue-coins-btn" class="glass-btn continue-coins-btn hidden" type="button"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg>Продолжить за <b id="continue-cost">20</b></button>
       <button id="restart" class="big-btn">Играть снова</button>
       <button id="exit-to-menu" class="glass-btn"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg>Выйти в меню</button>
     </div>
 
-    <div id="achievement-toast" class="toast hidden"></div>
   </div>
 
   <div id="touch-controls" class="touch-controls">
@@ -373,7 +398,14 @@
             <div class="menu-subtitle">Выбери режим — и вперёд!</div>
           </div>
         </div>
-        <div class="menu-wallet"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="menu-coins">0</span></div>
+        <div class="menu-top-right">
+          <button id="quests-btn" class="menu-quests-btn" type="button" title="Ежедневные задания">
+            <svg class="ico" aria-hidden="true"><use href="#i-tasks"></use></svg>
+            <span class="menu-quests-label">Задания</span>
+            <span id="quests-badge" class="quests-badge hidden">0</span>
+          </button>
+          <div class="menu-wallet"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="menu-coins">0</span></div>
+        </div>
       </header>
 
       <section class="menu-section">
@@ -531,9 +563,18 @@
       </section>
 
       <div class="menu-actions">
+        <button id="continue-btn" class="continue-btn hidden" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg>
+          <span>Продолжить игру</span>
+          <span id="continue-info" class="continue-info"></span>
+        </button>
         <button id="start-btn" class="start-play-btn" type="button">
           <span class="start-play-icon"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg></span>
           <span class="start-play-label">Играть</span>
+        </button>
+        <button id="install-btn" class="glass-btn install-btn hidden" type="button">
+          <svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg>
+          <span>Установить приложение</span>
         </button>
       </div>
     </div>
@@ -562,6 +603,7 @@
         <button type="button" class="settings-tab" data-tab="look"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-palette"></use></svg></span>Вид</button>
         <button type="button" class="settings-tab" data-tab="controls"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-gamepad"></use></svg></span>Управление</button>
         <button type="button" class="settings-tab" data-tab="achievements"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>Достижения</button>
+        <button type="button" class="settings-tab" data-tab="stats"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg></span>Статистика</button>
       </nav>
 
       <div class="settings-panels">
@@ -676,6 +718,18 @@
               <div class="glass-select-menu" id="skin-select-menu"></div>
             </div>
           </div>
+          <div class="set-card">
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-sun"></use></svg></span>
+            <div class="set-info">
+              <div class="set-title">Тема</div>
+              <div class="set-desc">Как в системе, тёмная или светлая</div>
+            </div>
+            <div class="seg-control" id="theme-seg">
+              <button type="button" class="seg-btn" data-value="auto">Авто</button>
+              <button type="button" class="seg-btn" data-value="dark">Тёмная</button>
+              <button type="button" class="seg-btn" data-value="light">Светлая</button>
+            </div>
+          </div>
         </section>
 
         <section class="settings-panel" data-panel="controls">
@@ -687,6 +741,18 @@
             </div>
             <label class="toggle-switch">
               <input type="checkbox" id="mobile-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="set-card">
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-vibrate"></use></svg></span>
+            <div class="set-info">
+              <div class="set-title">Вибрация</div>
+              <div class="set-desc">Короткий отклик при яблоках, столкновениях и рекорде</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="vibration-toggle">
               <span class="toggle-track"><span class="toggle-thumb"></span></span>
             </label>
           </div>
@@ -717,6 +783,52 @@
             </div>
           </div>
           <ul id="achievements-ul" class="achievements-grid"></ul>
+        </section>
+
+        <section class="settings-panel" data-panel="stats">
+          <div class="ach-head">
+            <div class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg></div>
+            <div class="set-info">
+              <div class="set-title">Статистика</div>
+              <div class="set-desc">Твои успехи за всё время</div>
+            </div>
+          </div>
+          <ul class="stats-grid">
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg></span>
+              <span class="stat-num" id="stat-games">0</span>
+              <span class="stat-label">Игр сыграно</span>
+            </li>
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-apple"></use></svg></span>
+              <span class="stat-num" id="stat-apples">0</span>
+              <span class="stat-label">Съедено яблок</span>
+            </li>
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-stopwatch"></use></svg></span>
+              <span class="stat-num stat-small" id="stat-time">0:00</span>
+              <span class="stat-label">Время в игре</span>
+            </li>
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-flame"></use></svg></span>
+              <span class="stat-num" id="stat-combo">×1</span>
+              <span class="stat-label">Лучшее комбо</span>
+            </li>
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-palette"></use></svg></span>
+              <span class="stat-num stat-small" id="stat-skins">1 / 54</span>
+              <span class="stat-label">Открыто скинов</span>
+            </li>
+            <li class="stat-card">
+              <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
+              <span class="stat-num stat-small" id="stat-achievements">0 / 10</span>
+              <span class="stat-label">Достижения</span>
+            </li>
+          </ul>
+          <div class="settings-divider"><span>Данные</span></div>
+          <button id="reset-progress-btn" class="glass-btn danger reset-progress-btn" type="button">
+            <svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg>Сбросить прогресс и достижения
+          </button>
         </section>
       </div>
     </div>
@@ -749,6 +861,32 @@
     </div>
   </div>
 
+  <div id="quests-modal" class="shop-screen hidden">
+    <div class="menu-bg" aria-hidden="true">
+      <span class="menu-orb orb-1"></span>
+      <span class="menu-orb orb-2"></span>
+      <span class="menu-orb orb-3"></span>
+    </div>
+    <div class="shop-shell">
+      <header class="menu-top shop-top">
+        <div class="menu-brand">
+          <div class="menu-logo shop-logo"><svg class="ico" aria-hidden="true"><use href="#i-tasks"></use></svg></div>
+          <div>
+            <div class="menu-title shop-title">Ежедневные задания</div>
+            <div class="menu-subtitle">Выполняй задания и получай монеты</div>
+          </div>
+        </div>
+        <div class="shop-top-right">
+          <span class="coin-bar shop-coins"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="quests-coins">0</span></span>
+          <button id="close-quests" class="shop-close" title="Закрыть"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+      </header>
+      <ul id="quests-list" class="quests-list"></ul>
+    </div>
+  </div>
+
+  <div id="achievement-toast" class="toast hidden"></div>
+
   <div id="confirm-exit" class="overlay-full hidden">
     <div class="glass-card confirm-card">
       <div class="glass-header">
@@ -760,6 +898,21 @@
       <div class="confirm-actions">
         <button id="confirm-exit-yes" class="glass-btn danger">Выйти в меню</button>
         <button id="confirm-exit-no" class="big-btn">Остаться</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-reset" class="overlay-full hidden">
+    <div class="glass-card confirm-card">
+      <div class="glass-header">
+        <h2>Сбросить прогресс?</h2>
+      </div>
+      <div class="confirm-body">
+        <p>Монеты, скины, рекорды, достижения, статистика и задания будут удалены. Настройки сохранятся.</p>
+      </div>
+      <div class="confirm-actions">
+        <button id="confirm-reset-yes" class="glass-btn danger">Сбросить</button>
+        <button id="confirm-reset-no" class="big-btn">Отмена</button>
       </div>
     </div>
   </div>

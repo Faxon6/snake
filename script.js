@@ -52,6 +52,26 @@ const shopGrid = document.getElementById('shop-grid');
 const shopFilter = document.getElementById('shop-filter');
 const coinsEl = document.getElementById('coins');
 const shopCoinsEl = document.getElementById('shop-coins');
+const comboTimerFill = document.getElementById('combo-timer-fill');
+const pauseSettingsBtn = document.getElementById('pause-settings-btn');
+const pauseShopBtn = document.getElementById('pause-shop-btn');
+const continueCoinsBtn = document.getElementById('continue-coins-btn');
+const continueCostEl = document.getElementById('continue-cost');
+const questsBtn = document.getElementById('quests-btn');
+const questsBadge = document.getElementById('quests-badge');
+const questsModal = document.getElementById('quests-modal');
+const closeQuests = document.getElementById('close-quests');
+const questsList = document.getElementById('quests-list');
+const questsCoins = document.getElementById('quests-coins');
+const continueBtn = document.getElementById('continue-btn');
+const continueInfoEl = document.getElementById('continue-info');
+const installBtn = document.getElementById('install-btn');
+const vibrationToggle = document.getElementById('vibration-toggle');
+const resetProgressBtn = document.getElementById('reset-progress-btn');
+const confirmReset = document.getElementById('confirm-reset');
+const confirmResetYes = document.getElementById('confirm-reset-yes');
+const confirmResetNo = document.getElementById('confirm-reset-no');
+const themeSeg = document.getElementById('theme-seg');
 
 // ==================== ИКОНКИ ====================
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -137,6 +157,10 @@ const CELL = 20;
 const CANVAS_W = 400;
 const CANVAS_H = 400;
 const RACE_TARGET = 20;
+const COMBO_WINDOW = 6000;
+const CONTINUE_COST = 20;
+const DAILY_BONUS = 10;
+const SAVE_KEY = 'snake-save';
 
 function getFoodCount() {
   return fieldSize === 'large' ? 10 : 1;
@@ -172,7 +196,7 @@ deviceContinueBtn.addEventListener('click', () => {
   localStorage.setItem('snake-device', deviceMode);
   applyDeviceMode();
   deviceScreen.classList.add('hidden');
-  mainMenu.classList.remove('hidden');
+  showMainMenu();
   if (audioCtx.state === 'suspended') audioCtx.resume();
 });
 
@@ -206,7 +230,9 @@ let wrapWalls;
 let started;
 let combo;
 let comboMultiplier;
+let comboTimeLeft = 0;
 let applesEaten;
+let continueUsed = false;
 let gameSpeed = 120;
 let loopId;
 let lastTickTime = 0;
@@ -224,14 +250,15 @@ let stars = [];
 
 let settings = {
   skin: localStorage.getItem('snake-skin') || 'green',
-  theme: localStorage.getItem('snake-theme') || 'dark',
+  theme: localStorage.getItem('snake-theme') || 'auto',
   musicVolume: Number(localStorage.getItem('snake-music-vol') || 30),
   sfxVolume: Number(localStorage.getItem('snake-sfx-vol') || 60),
   musicOn: localStorage.getItem('snake-music-on') !== 'false',
   sfxOn: localStorage.getItem('snake-sfx-on') !== 'false',
   stepOn: localStorage.getItem('snake-step-on') === 'true',
   voiceOn: localStorage.getItem('snake-voice-on') === 'true',
-  voiceGender: localStorage.getItem('snake-voice-gender') || 'female'
+  voiceGender: localStorage.getItem('snake-voice-gender') || 'female',
+  vibrationOn: localStorage.getItem('snake-vibration-on') !== 'false'
 };
 
 let coins = Number(localStorage.getItem('snake-coins') || 0);
@@ -239,6 +266,375 @@ let ownedSkins = JSON.parse(localStorage.getItem('snake-owned') || '["green"]');
 let activeSkin = settings.skin;
 let shopFilterCat = 'all';
 let earnedThisRun = 0;
+let statsSaveAcc = 0;
+let gameSaveAcc = 0;
+let deferredInstallPrompt = null;
+
+// ==================== СТАТИСТИКА ====================
+const DEFAULT_STATS = { games: 0, apples: 0, timeMs: 0, bestCombo: 1 };
+function loadStats() {
+  try {
+    const s = JSON.parse(localStorage.getItem('snake-stats') || 'null');
+    return Object.assign({}, DEFAULT_STATS, s || {});
+  } catch (e) { return { ...DEFAULT_STATS }; }
+}
+let stats = loadStats();
+function saveStats() { localStorage.setItem('snake-stats', JSON.stringify(stats)); }
+function formatClock(ms) {
+  const total = Math.max(0, Math.floor((ms || 0) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h > 0 ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+}
+function renderStats() {
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('stat-games', stats.games);
+  set('stat-apples', stats.apples);
+  set('stat-time', formatClock(stats.timeMs));
+  set('stat-combo', '×' + Math.max(1, stats.bestCombo || 1));
+  set('stat-skins', ownedSkins.length + ' / ' + COSTUMES.length);
+  set('stat-achievements', unlockedAchievements.length + ' / ' + ACHIEVEMENTS.length);
+}
+
+// ==================== ЕЖЕДНЕВНЫЕ ЗАДАНИЯ ====================
+const QUESTS = [
+  { id: 'apples', icon: 'apple', title: 'Съешь 10 яблок', desc: 'Спелые яблоки за сегодня', target: 10, reward: 15 },
+  { id: 'score', icon: 'trophy', title: 'Набери 25 очков', desc: 'Лучший результат за сегодня', target: 25, reward: 25 },
+  { id: 'games', icon: 'play', title: 'Сыграй 3 игры', desc: 'Запусти игру три раза за сегодня', target: 3, reward: 20 }
+];
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function freshQuestState() {
+  return { date: todayStr(), progress: { apples: 0, score: 0, games: 0 }, claimed: {} };
+}
+function loadQuestState() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem('snake-quests') || 'null'); } catch (e) { s = null; }
+  if (!s || s.date !== todayStr() || !s.progress) return freshQuestState();
+  s.claimed = s.claimed || {};
+  s.progress.apples = Math.min(10, Number(s.progress.apples) || 0);
+  s.progress.score = Math.min(25, Number(s.progress.score) || 0);
+  s.progress.games = Math.min(3, Number(s.progress.games) || 0);
+  return s;
+}
+let questState = loadQuestState();
+function saveQuestState() { localStorage.setItem('snake-quests', JSON.stringify(questState)); }
+function syncQuestDate() {
+  if (!questState || questState.date !== todayStr()) {
+    questState = freshQuestState();
+    saveQuestState();
+    return true;
+  }
+  return false;
+}
+function addQuestProgress(id, delta) {
+  syncQuestDate();
+  const q = QUESTS.find(x => x.id === id);
+  if (!q) return;
+  const cur = Number(questState.progress[id]) || 0;
+  questState.progress[id] = Math.min(q.target, cur + delta);
+  saveQuestState();
+  updateQuestsBadge();
+  if (questsModal && !questsModal.classList.contains('hidden')) renderQuests();
+}
+function setQuestMax(id, value) {
+  syncQuestDate();
+  const q = QUESTS.find(x => x.id === id);
+  if (!q) return;
+  const cur = Number(questState.progress[id]) || 0;
+  if (value <= cur) return;
+  questState.progress[id] = Math.min(q.target, value);
+  saveQuestState();
+  updateQuestsBadge();
+  if (questsModal && !questsModal.classList.contains('hidden')) renderQuests();
+}
+function unclaimedQuestCount() {
+  return QUESTS.filter(q => (Number(questState.progress[q.id]) || 0) >= q.target && !questState.claimed[q.id]).length;
+}
+function updateQuestsBadge() {
+  syncQuestDate();
+  const n = unclaimedQuestCount();
+  if (questsBadge) {
+    questsBadge.textContent = n;
+    questsBadge.classList.toggle('hidden', n === 0);
+  }
+}
+function renderQuests() {
+  if (!questsList) return;
+  syncQuestDate();
+  if (questsCoins) questsCoins.textContent = coins;
+  questsList.innerHTML = '';
+  QUESTS.forEach((q, i) => {
+    const progress = Math.min(q.target, Number(questState.progress[q.id]) || 0);
+    const done = progress >= q.target;
+    const claimed = !!questState.claimed[q.id];
+    const li = document.createElement('li');
+    li.className = 'quest-card' + (done ? ' done' : '') + (claimed ? ' claimed' : '');
+    li.style.setProperty('--i', i);
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'quest-icon';
+    iconWrap.appendChild(makeIcon(q.icon));
+    const body = document.createElement('div');
+    body.className = 'quest-body';
+    const head = document.createElement('div');
+    head.className = 'quest-head';
+    const name = document.createElement('div');
+    name.className = 'quest-name';
+    name.textContent = q.title;
+    const reward = document.createElement('span');
+    reward.className = 'quest-reward';
+    reward.appendChild(makeIcon('coin'));
+    reward.appendChild(document.createTextNode('+' + q.reward));
+    head.appendChild(name);
+    head.appendChild(reward);
+    const desc = document.createElement('div');
+    desc.className = 'quest-desc';
+    desc.textContent = q.desc;
+    const row = document.createElement('div');
+    row.className = 'quest-progress-row';
+    const bar = document.createElement('div');
+    bar.className = 'quest-bar';
+    const fill = document.createElement('i');
+    fill.style.width = Math.min(100, Math.round(progress / q.target * 100)) + '%';
+    bar.appendChild(fill);
+    const count = document.createElement('span');
+    count.className = 'quest-count';
+    count.textContent = progress + ' / ' + q.target;
+    row.appendChild(bar);
+    row.appendChild(count);
+    body.appendChild(head);
+    body.appendChild(desc);
+    body.appendChild(row);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quest-claim';
+    if (claimed) {
+      btn.textContent = 'Получено';
+      btn.disabled = true;
+      btn.classList.add('claimed');
+    } else if (done) {
+      btn.textContent = 'Забрать';
+      btn.classList.add('ready');
+      btn.addEventListener('click', () => claimQuest(q.id));
+    } else {
+      btn.textContent = 'В процессе';
+      btn.disabled = true;
+    }
+    li.appendChild(iconWrap);
+    li.appendChild(body);
+    li.appendChild(btn);
+    questsList.appendChild(li);
+  });
+}
+function claimQuest(id) {
+  syncQuestDate();
+  const q = QUESTS.find(x => x.id === id);
+  if (!q) return;
+  if ((Number(questState.progress[id]) || 0) < q.target || questState.claimed[id]) return;
+  questState.claimed[id] = true;
+  saveQuestState();
+  addCoins(q.reward);
+  playSfx(880, 0.15, 'sine');
+  showToast('Награда: +' + q.reward, 'coin');
+  renderQuests();
+  updateQuestsBadge();
+}
+function openQuests() {
+  syncQuestDate();
+  updateCoinUI();
+  renderQuests();
+  if (questsModal) questsModal.classList.remove('hidden');
+}
+function closeQuestsModal() {
+  if (questsModal) questsModal.classList.add('hidden');
+}
+
+// ==================== СОХРАНЕНИЕ ИГРЫ ====================
+function clearSavedGame() {
+  localStorage.removeItem(SAVE_KEY);
+  updateContinueBtn();
+}
+function saveGameState() {
+  if (!started || gameOver || !snake || snake.length === 0) return;
+  try {
+    const data = {
+      v: 1, ts: Date.now(),
+      gameMode, fieldSize, gameSpeed, worldCols, worldRows,
+      snake: snake.map(s => ({ x: s.x, y: s.y })),
+      prevSnake: prevSnake ? prevSnake.map(s => ({ x: s.x, y: s.y })) : null,
+      direction: { ...direction }, nextDirection: { ...nextDirection },
+      foods: foods.map(f => ({ x: f.x, y: f.y, type: f.type, spawnTime: f.spawnTime, expireTime: f.expireTime })),
+      score, applesEaten, combo, comboMultiplier, comboTimeLeft, wrapWalls, continueUsed,
+      aiSnake: aiSnake ? aiSnake.map(s => ({ x: s.x, y: s.y })) : null,
+      prevAiSnake: prevAiSnake ? prevAiSnake.map(s => ({ x: s.x, y: s.y })) : null,
+      aiDirection: aiDirection ? { ...aiDirection } : null,
+      aiNextDirection: aiNextDirection ? { ...aiNextDirection } : null,
+      aiScore, aiAlive, aiThinkTimer,
+      cameraX, cameraY, paused
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function loadSavedGame() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+  if (!s || s.v !== 1 || !Array.isArray(s.snake) || s.snake.length === 0 || !Array.isArray(s.foods)) return null;
+  if (typeof s.score !== 'number' || (s.gameMode !== 'normal' && s.gameMode !== 'race')) return null;
+  return s;
+}
+function updateContinueBtn() {
+  if (!continueBtn) return;
+  const s = loadSavedGame();
+  if (s && !started) {
+    continueBtn.classList.remove('hidden');
+    if (continueInfoEl) continueInfoEl.textContent = 'Счёт: ' + (s.score || 0);
+  } else {
+    continueBtn.classList.add('hidden');
+  }
+}
+function resumeSavedGame() {
+  const s = loadSavedGame();
+  if (!s) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  gameMode = s.gameMode === 'race' ? 'race' : 'normal';
+  fieldSize = s.fieldSize === 'large' ? 'large' : 'small';
+  gameSpeed = [70, 120, 200].includes(s.gameSpeed) ? s.gameSpeed : 120;
+  sessionStorage.setItem('snake-mode', gameMode);
+  sessionStorage.setItem('snake-field', fieldSize);
+  modeChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.mode === gameMode));
+  fieldChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.size === fieldSize));
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === gameSpeed));
+  updateModeUI();
+  setupCanvasDPR();
+  worldCols = s.worldCols || (fieldSize === 'large' ? 63 : 20);
+  worldRows = s.worldRows || (fieldSize === 'large' ? 63 : 20);
+  snake = s.snake.map(p => ({ x: p.x, y: p.y }));
+  prevSnake = (s.prevSnake && s.prevSnake.length === snake.length) ? s.prevSnake.map(p => ({ ...p })) : snake.map(p => ({ ...p }));
+  direction = s.direction && typeof s.direction.x === 'number' ? { ...s.direction } : { x: 1, y: 0 };
+  nextDirection = s.nextDirection && typeof s.nextDirection.x === 'number' ? { ...s.nextDirection } : { ...direction };
+  foods = (s.foods || []).map(f => ({ ...f }));
+  score = Number(s.score) || 0;
+  applesEaten = Number(s.applesEaten) || 0;
+  combo = Number(s.combo) || 0;
+  comboMultiplier = Math.min(5, Math.max(1, Number(s.comboMultiplier) || 1));
+  comboTimeLeft = Number(s.comboTimeLeft) || 0;
+  wrapWalls = !!s.wrapWalls;
+  continueUsed = !!s.continueUsed;
+  if (gameMode === 'race' && Array.isArray(s.aiSnake) && s.aiSnake.length > 0) {
+    aiSnake = s.aiSnake.map(p => ({ x: p.x, y: p.y }));
+    prevAiSnake = (s.prevAiSnake && s.prevAiSnake.length === aiSnake.length) ? s.prevAiSnake.map(p => ({ ...p })) : aiSnake.map(p => ({ ...p }));
+    aiDirection = s.aiDirection && typeof s.aiDirection.x === 'number' ? { ...s.aiDirection } : { x: 1, y: 0 };
+    aiNextDirection = s.aiNextDirection && typeof s.aiNextDirection.x === 'number' ? { ...s.aiNextDirection } : { ...aiDirection };
+    aiScore = Number(s.aiScore) || 0;
+    aiAlive = !!s.aiAlive;
+    aiThinkTimer = Number(s.aiThinkTimer) || 0;
+    aiScoreWrap.classList.remove('hidden');
+    aiScoreEl.textContent = aiScore;
+  } else {
+    aiSnake = null; prevAiSnake = null; aiAlive = false; aiScore = 0;
+    aiScoreWrap.classList.add('hidden');
+  }
+  particles = [];
+  stars = [];
+  const starCount = fieldSize === 'large' ? 120 : 30;
+  for (let i = 0; i < starCount; i++) {
+    stars.push({ x: Math.random() * worldCols * CELL, y: Math.random() * worldRows * CELL, r: 0.5 + Math.random() * 1.5, speed: 0.02 + Math.random() * 0.05, alpha: 0.2 + Math.random() * 0.5 });
+  }
+  scoreEl.textContent = score;
+  applesEl.textContent = applesEaten;
+  lengthEl.textContent = snake.length;
+  wallsBtn.classList.toggle('active', wrapWalls);
+  gameOver = false;
+  gameOverEl.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  if (continueCoinsBtn) continueCoinsBtn.classList.add('hidden');
+  updateComboHud();
+  if (typeof s.cameraX === 'number' && typeof s.cameraY === 'number') { cameraX = s.cameraX; cameraY = s.cameraY; } else { cameraX = 0; cameraY = 0; }
+  updateCamera(true);
+  fillFoods();
+  paused = false;
+  startGame(true);
+  if (s.paused) {
+    paused = true;
+    setIcon(pauseBtn, 'play');
+    pauseScreen.classList.remove('hidden');
+  } else {
+    setIcon(pauseBtn, 'pause');
+  }
+  lastTickTime = performance.now();
+  tickProgress = 0;
+  updateContinueBtn();
+  showToast('Игра продолжена', 'play');
+  saveGameState();
+}
+
+// ==================== ЕЖЕДНЕВНЫЙ БОНУС ====================
+function checkDailyBonus() {
+  if (localStorage.getItem('snake-daily-bonus') === todayStr()) return;
+  localStorage.setItem('snake-daily-bonus', todayStr());
+  addCoins(DAILY_BONUS);
+  showToast('Ежедневный бонус: +' + DAILY_BONUS + ' монет', 'coin');
+}
+
+// ==================== ПРОДОЛЖЕНИЕ ЗА МОНЕТЫ ====================
+function renderContinueButton() {
+  if (!continueCoinsBtn) return;
+  const show = gameMode !== 'race' && !continueUsed;
+  continueCoinsBtn.classList.toggle('hidden', !show);
+  if (!show) return;
+  if (continueCostEl) continueCostEl.textContent = CONTINUE_COST;
+  continueCoinsBtn.disabled = coins < CONTINUE_COST;
+  continueCoinsBtn.title = coins < CONTINUE_COST ? 'Не хватает монет' : '';
+}
+function continueGame() {
+  if (gameMode === 'race' || continueUsed || !gameOver) return;
+  if (coins < CONTINUE_COST) {
+    showToast('Не хватает монет', 'coin');
+    return;
+  }
+  spendCoins(CONTINUE_COST);
+  continueUsed = true;
+  gameOver = false;
+  gameOverEl.classList.add('hidden');
+  const cx = Math.floor(worldCols / 2), cy = Math.floor(worldRows / 2);
+  const len = snake ? snake.length : 3;
+  if (len <= worldCols - 4) {
+    const startX = Math.max(1, Math.min(worldCols - len - 1, cx - Math.floor(len / 2)));
+    snake = [];
+    for (let i = 0; i < len; i++) snake.push({ x: startX + len - 1 - i, y: cy });
+  } else {
+    snake = [{ x: cx, y: cy }, { x: cx - 1, y: cy }, { x: cx - 2, y: cy }];
+  }
+  direction = { x: 1, y: 0 };
+  nextDirection = { x: 1, y: 0 };
+  prevSnake = snake.map(s => ({ ...s }));
+  foods = [];
+  particles = [];
+  resetCombo();
+  lengthEl.textContent = snake.length;
+  fillFoods();
+  updateCamera(true);
+  lastTickTime = performance.now();
+  tickProgress = 0;
+  if (loopId) clearInterval(loopId);
+  loopId = setInterval(tick, gameSpeed);
+  if (settings.musicOn) {
+    if (customAudio) customAudio.play().catch(() => {});
+    else startBgMusic();
+  }
+  if (survivorTimer) clearTimeout(survivorTimer);
+  survivorTimer = setTimeout(() => {
+    if (started && !gameOver) unlockAchievement('survivor', { type: 'survive' });
+  }, 120000);
+  showToast('Продолжаем игру!', 'play');
+  saveGameState();
+  saveStats();
+  renderContinueButton();
+}
 
 const COSTUMES = [
   // id, name, category, price, body colors, head colors, features
@@ -392,6 +788,7 @@ function playSfx(freq, duration, type = 'sine') {
 }
 
 function vibrate(pattern) {
+  if (!settings.vibrationOn) return;
   if (navigator.vibrate) {
     try { navigator.vibrate(pattern); } catch (e) {}
   }
@@ -528,7 +925,11 @@ function init() {
   }
 
   score = 0; gameOver = false; paused = false; wrapWalls = false; started = false;
-  combo = 0; comboMultiplier = 1; applesEaten = 0;
+  combo = 0; comboMultiplier = 1; comboTimeLeft = 0; applesEaten = 0; continueUsed = false;
+  if (comboEl) comboEl.classList.add('hidden');
+  if (comboMultEl) comboMultEl.textContent = '1';
+  if (comboTimerFill) comboTimerFill.style.width = '100%';
+  if (continueCoinsBtn) continueCoinsBtn.classList.add('hidden');
 
   scoreEl.textContent = score;
   applesEl.textContent = 0;
@@ -579,7 +980,7 @@ function init() {
   animationId = requestAnimationFrame(renderLoop);
 }
 
-function updateCamera(snap = false) {
+function updateCamera(snap = false, progress = 1) {
   if (!snake || snake.length === 0) return;
   const visibleCols = CANVAS_W / CELL;
   const visibleRows = CANVAS_H / CELL;
@@ -587,17 +988,29 @@ function updateCamera(snap = false) {
     cameraX = 0; cameraY = 0; return;
   }
   const head = snake[0];
-  const targetCamX = head.x + 0.5 - visibleCols / 2;
-  const targetCamY = head.y + 0.5 - visibleRows / 2;
+  let hx = head.x, hy = head.y;
+  if (!snap && progress < 1 && prevSnake && prevSnake[0]) {
+    const prev = prevSnake[0];
+    if (Math.abs(head.x - prev.x) <= 1) hx = lerp(prev.x, head.x, progress);
+    if (Math.abs(head.y - prev.y) <= 1) hy = lerp(prev.y, head.y, progress);
+  }
+  const targetCamX = hx + 0.5 - visibleCols / 2;
+  const targetCamY = hy + 0.5 - visibleRows / 2;
   const clampedX = Math.max(0, Math.min(worldCols - visibleCols, targetCamX));
   const clampedY = Math.max(0, Math.min(worldRows - visibleRows, targetCamY));
   if (snap) { cameraX = clampedX; cameraY = clampedY; }
   else { cameraX = lerp(cameraX, clampedX, 0.15); cameraY = lerp(cameraY, clampedY, 0.15); }
 }
 
-function startGame() {
+function startGame(resumed = false) {
   started = true;
   mainMenu.classList.add('hidden');
+  if (!resumed) {
+    clearSavedGame();
+    stats.games++;
+    saveStats();
+    addQuestProgress('games', 1);
+  }
   if (settings.musicOn) {
     if (customAudio) customAudio.play().catch(() => {});
     else startBgMusic();
@@ -605,6 +1018,8 @@ function startGame() {
   if (loopId) clearInterval(loopId);
   loopId = setInterval(tick, gameSpeed);
   lastTickTime = performance.now();
+  tickProgress = 0;
+  gameSaveAcc = 0;
   if (survivorTimer) clearTimeout(survivorTimer);
   survivorTimer = setTimeout(() => {
     if (started && !gameOver) unlockAchievement('survivor', { type: 'survive' });
@@ -726,8 +1141,33 @@ function aiChooseDirection() {
   if (bestDir) aiNextDirection = bestDir;
 }
 
+function updateComboTimerFill() {
+  if (!comboTimerFill) return;
+  const pct = Math.max(0, Math.min(1, comboTimeLeft / COMBO_WINDOW));
+  comboTimerFill.style.width = (pct * 100) + '%';
+}
+function updateComboHud() {
+  if (comboEl && comboMultEl) {
+    if (comboMultiplier > 1 && combo > 0) {
+      comboEl.classList.remove('hidden');
+      comboMultEl.textContent = comboMultiplier;
+    } else {
+      comboEl.classList.add('hidden');
+      comboMultEl.textContent = '1';
+    }
+  }
+  updateComboTimerFill();
+}
+function resetCombo() {
+  combo = 0;
+  comboMultiplier = 1;
+  comboTimeLeft = 0;
+  updateComboHud();
+}
+
 function tick() {
   if (paused || gameOver || !started) return;
+  lastTickTime = performance.now();
 
   let expired = false;
   for (let i = foods.length - 1; i >= 0; i--) {
@@ -781,19 +1221,16 @@ function tick() {
       speak('Телепорт!');
     }
 
+    const prevMult = comboMultEl.textContent;
     if (eaten.type === 'rotten') {
-      combo = 0; comboMultiplier = 1;
+      resetCombo();
     } else {
       combo++;
+      comboTimeLeft = COMBO_WINDOW;
       comboMultiplier = Math.min(5, 1 + Math.floor(combo / 4));
-    }
-    const prevMult = comboMultEl.textContent;
-    if (comboMultiplier > 1) {
-      comboEl.classList.remove('hidden');
-      comboMultEl.textContent = comboMultiplier;
-      if (String(comboMultiplier) !== prevMult) bump(comboEl);
-    } else {
-      comboEl.classList.add('hidden');
+      if (comboMultiplier > stats.bestCombo) { stats.bestCombo = comboMultiplier; saveStats(); }
+      updateComboHud();
+      if (comboMultiplier > 1 && String(comboMultiplier) !== prevMult) bump(comboEl);
     }
 
     applesEaten++;
@@ -804,6 +1241,12 @@ function tick() {
     scoreEl.textContent = score;
     bump(scoreEl);
     lengthEl.textContent = snake.length;
+    if (eaten.type !== 'rotten') {
+      stats.apples++;
+      saveStats();
+      addQuestProgress('apples', 1);
+    }
+    setQuestMax('score', Math.max(0, score));
 
     playSfx(ft.sound.freq, ft.sound.dur, ft.sound.wave);
     if (ft.sound.follow) setTimeout(() => playSfx(ft.sound.follow.freq, ft.sound.follow.dur, ft.sound.wave), 100);
@@ -866,6 +1309,8 @@ function tick() {
 function killPlayer() {
   if (gameOver) return;
   gameOver = true;
+  clearSavedGame();
+  saveStats();
   clearInterval(loopId);
   if (survivorTimer) clearTimeout(survivorTimer);
   playSfx(200, 0.4, 'sawtooth');
@@ -902,6 +1347,7 @@ function killPlayer() {
       newRecordEl.classList.remove('hidden');
       spawnConfetti();
       speak('Новый рекорд!');
+      vibrate([30, 40, 30]);
     } else {
       newRecordEl.classList.add('hidden');
     }
@@ -913,6 +1359,7 @@ function killPlayer() {
     } else if (earnedCoinsEl) {
       earnedCoinsEl.classList.add('hidden');
     }
+    renderContinueButton();
     gameOverEl.classList.remove('hidden');
   }, 1000);
 }
@@ -920,6 +1367,8 @@ function killPlayer() {
 function endRace(win) {
   if (gameOver) return;
   gameOver = true;
+  clearSavedGame();
+  saveStats();
   clearInterval(loopId);
   if (survivorTimer) clearTimeout(survivorTimer);
   playSfx(win ? 880 : 200, 0.4, win ? 'sine' : 'sawtooth');
@@ -938,6 +1387,7 @@ function endRace(win) {
     } else if (earnedCoinsEl) {
       earnedCoinsEl.classList.add('hidden');
     }
+    if (continueCoinsBtn) continueCoinsBtn.classList.add('hidden');
     gameOverEl.classList.remove('hidden');
     if (win) spawnConfetti();
   }, 1500);
@@ -984,11 +1434,24 @@ function updateParticles(dt) {
 }
 
 function renderLoop(now) {
-  const dt = now - lastFrameTime;
+  const dt = Math.max(0, Math.min(120, now - lastFrameTime));
   lastFrameTime = now;
-  if (started && !paused && !gameOver) tickProgress = Math.min(1, (now - lastTickTime) / gameSpeed);
+  const playing = started && !paused && !gameOver;
+  if (playing) tickProgress = Math.min(1, (now - lastTickTime) / gameSpeed);
   else tickProgress = 1;
-  if (snake) updateCamera(false);
+  if (playing) {
+    stats.timeMs += dt;
+    statsSaveAcc += dt;
+    gameSaveAcc += dt;
+    if (statsSaveAcc > 1500) { statsSaveAcc = 0; saveStats(); }
+    if (gameSaveAcc > 1500) { gameSaveAcc = 0; saveGameState(); }
+    if (combo > 0) {
+      comboTimeLeft -= dt;
+      if (comboTimeLeft <= 0) resetCombo();
+      else updateComboTimerFill();
+    }
+  }
+  if (snake) updateCamera(false, playing ? tickProgress : 1);
   relocateFoodsUnderButtons();
   updateParticles(dt);
   draw(tickProgress);
@@ -1348,11 +1811,18 @@ function renderAchievements() {
   if (achTotalEl) achTotalEl.textContent = ACHIEVEMENTS.length;
 }
 
-function togglePause() {
+function togglePause(save = true) {
   if (gameOver || !started) return;
   paused = !paused;
   setIcon(pauseBtn, paused ? 'play' : 'pause');
   pauseScreen.classList.toggle('hidden', !paused);
+  if (paused) {
+    if (save) { saveStats(); saveGameState(); }
+  } else {
+    lastTickTime = performance.now();
+    tickProgress = 0;
+    gameSaveAcc = 0;
+  }
   if (customAudio) {
     if (paused) customAudio.pause();
     else if (settings.musicOn) customAudio.play().catch(() => {});
@@ -1414,14 +1884,27 @@ document.querySelectorAll('.touch-arrow').forEach(btn => {
 pauseBtn.addEventListener('click', () => { togglePause(); pauseBtn.blur(); });
 wallsBtn.addEventListener('click', () => { toggleWalls(); wallsBtn.blur(); });
 resumeBtn.addEventListener('click', () => { if (paused) togglePause(); });
+pauseSettingsBtn.addEventListener('click', () => { openSettings(); });
+pauseShopBtn.addEventListener('click', () => { openShop(); });
+continueCoinsBtn.addEventListener('click', continueGame);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && started && !gameOver && !paused) {
-    togglePause();
+  if (document.hidden) {
+    if (started && !gameOver) { saveGameState(); saveStats(); }
+    if (started && !gameOver && !paused) togglePause(false);
   }
 });
+window.addEventListener('pagehide', () => {
+  if (started && !gameOver) { saveGameState(); saveStats(); }
+});
 
-function showMainMenu() { mainMenu.classList.remove('hidden'); }
+function showMainMenu() {
+  mainMenu.classList.remove('hidden');
+  updateContinueBtn();
+  updateQuestsBadge();
+  checkDailyBonus();
+  updateInstallBtn();
+}
 
 const modeChoices = document.querySelectorAll('.mode-choice');
 modeChoices.forEach(ch => {
@@ -1467,13 +1950,15 @@ document.querySelectorAll('.speed-btn').forEach(btn => {
 
 startBtn.addEventListener('click', () => {
   if (audioCtx.state === 'suspended') audioCtx.resume();
+  clearSavedGame();
   init();
   startGame();
 });
-restartBtn.addEventListener('click', () => { init(); startGame(); });
+restartBtn.addEventListener('click', () => { clearSavedGame(); init(); startGame(); });
 exitToMenuBtn.addEventListener('click', () => {
   hideConfirmExit();
   gameOverEl.classList.add('hidden');
+  clearSavedGame();
   init();
   showMainMenu();
 });
@@ -1494,6 +1979,7 @@ confirmExitYes.addEventListener('click', () => {
   pauseScreen.classList.add('hidden');
   paused = false;
   setIcon(pauseBtn, 'pause');
+  clearSavedGame();
   init();
   showMainMenu();
 });
@@ -1509,6 +1995,8 @@ function openSettings() {
   }
   settingsModal.classList.remove('hidden');
   renderAchievements();
+  renderStats();
+  updateThemeSeg();
 }
 function closeSettingsModal() {
   if (settingsModal.classList.contains('hidden')) return;
@@ -1529,6 +2017,8 @@ settingsTabs.forEach(tab => {
   tab.addEventListener('click', () => {
     settingsTabs.forEach(t => t.classList.toggle('active', t === tab));
     settingsPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === tab.dataset.tab));
+    if (tab.dataset.tab === 'stats') renderStats();
+    if (tab.dataset.tab === 'achievements') renderAchievements();
   });
 });
 
@@ -1552,6 +2042,7 @@ function spendCoins(amount) {
 function updateCoinUI() {
   coinsEl.textContent = coins;
   if (shopCoinsEl) shopCoinsEl.textContent = coins;
+  if (questsCoins) questsCoins.textContent = coins;
   const menuCoinsEl = document.getElementById('menu-coins');
   if (menuCoinsEl) menuCoinsEl.textContent = coins;
 }
@@ -1772,8 +2263,13 @@ function closeShopModal() {
 
 shopBtn.addEventListener('click', openShop);
 closeShop.addEventListener('click', closeShopModal);
+questsBtn.addEventListener('click', openQuests);
+closeQuests.addEventListener('click', closeQuestsModal);
+continueBtn.addEventListener('click', resumeSavedGame);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && shopModal && !shopModal.classList.contains('hidden')) closeShopModal();
+  if (e.key === 'Escape' && questsModal && !questsModal.classList.contains('hidden')) closeQuestsModal();
+  if (e.key === 'Escape' && confirmReset && !confirmReset.classList.contains('hidden')) confirmReset.classList.add('hidden');
 });
 
 musicVolInput.addEventListener('input', () => {
@@ -1806,6 +2302,11 @@ voiceToggle.addEventListener('change', () => {
   localStorage.setItem('snake-voice-on', settings.voiceOn);
   if (settings.voiceOn) speak('Голос включен');
 });
+vibrationToggle.addEventListener('change', () => {
+  settings.vibrationOn = vibrationToggle.checked;
+  localStorage.setItem('snake-vibration-on', settings.vibrationOn);
+  if (settings.vibrationOn) vibrate(30);
+});
 customMusicInput.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -1818,15 +2319,108 @@ customMusicInput.addEventListener('change', (e) => {
   if (settings.musicOn && started) customAudio.play().catch(() => {});
 });
 
+const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+function getEffectiveTheme() {
+  if (settings.theme === 'auto') return themeMedia && themeMedia.matches ? 'light' : 'dark';
+  return settings.theme === 'light' ? 'light' : 'dark';
+}
+function updateThemeSeg() {
+  if (!themeSeg) return;
+  themeSeg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.value === settings.theme));
+}
 function applyTheme() {
+  const t = getEffectiveTheme();
   document.body.classList.remove('theme-dark', 'theme-light');
-  document.body.classList.add('theme-' + settings.theme);
-  setIcon(themeBtn, settings.theme === 'dark' ? 'sun' : 'moon');
+  document.body.classList.add('theme-' + t);
+  setIcon(themeBtn, t === 'dark' ? 'sun' : 'moon');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', t === 'dark' ? '#0e0e18' : '#eef1f7');
+  updateThemeSeg();
 }
 themeBtn.addEventListener('click', () => {
-  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+  settings.theme = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
   localStorage.setItem('snake-theme', settings.theme);
   applyTheme();
+});
+if (themeSeg) {
+  themeSeg.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    settings.theme = btn.dataset.value;
+    localStorage.setItem('snake-theme', settings.theme);
+    applyTheme();
+  });
+}
+if (themeMedia) {
+  const onThemeMedia = () => { if (settings.theme === 'auto') applyTheme(); };
+  if (themeMedia.addEventListener) themeMedia.addEventListener('change', onThemeMedia);
+  else if (themeMedia.addListener) themeMedia.addListener(onThemeMedia);
+}
+
+// ==================== УСТАНОВКА ПРИЛОЖЕНИЯ ====================
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+function updateInstallBtn() {
+  if (!installBtn) return;
+  installBtn.classList.toggle('hidden', !(deferredInstallPrompt && !isStandalone()));
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallBtn();
+});
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (e) {}
+    deferredInstallPrompt = null;
+    updateInstallBtn();
+  });
+}
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallBtn();
+});
+
+// ==================== СБРОС ПРОГРЕССА ====================
+function resetProgress() {
+  ['snake-coins', 'snake-owned', 'snake-skin', 'snake-best', 'snake-achievements', 'snake-stats', 'snake-quests', 'snake-save'].forEach(k => localStorage.removeItem(k));
+  coins = 0;
+  ownedSkins = ['green'];
+  settings.skin = 'green';
+  activeSkin = 'green';
+  bestScore = 0;
+  if (bestEl) bestEl.textContent = 0;
+  unlockedAchievements = [];
+  stats = { ...DEFAULT_STATS };
+  questState = freshQuestState();
+  saveQuestState();
+  saveStats();
+  if (started) {
+    gameOverEl.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    paused = false;
+    init();
+    showMainMenu();
+  }
+  updateCoinUI();
+  renderSkinSelect();
+  renderAchievements();
+  renderStats();
+  renderQuests();
+  updateQuestsBadge();
+  updateContinueBtn();
+  renderContinueButton();
+  if (shopModal && !shopModal.classList.contains('hidden')) renderShop();
+  showToast('Прогресс сброшен', 'check');
+}
+resetProgressBtn.addEventListener('click', () => confirmReset.classList.remove('hidden'));
+confirmResetNo.addEventListener('click', () => confirmReset.classList.add('hidden'));
+confirmResetYes.addEventListener('click', () => {
+  confirmReset.classList.add('hidden');
+  resetProgress();
 });
 
 setVoiceSeg(settings.voiceGender);
@@ -1836,6 +2430,7 @@ musicToggle.checked = settings.musicOn;
 sfxToggle.checked = settings.sfxOn;
 stepToggle.checked = settings.stepOn;
 voiceToggle.checked = settings.voiceOn;
+vibrationToggle.checked = settings.vibrationOn;
 applyTheme();
 renderSkinSelect();
 updateCoinUI();
@@ -1844,11 +2439,15 @@ initAudio();
 initVoice();
 init();
 renderAchievements();
+renderStats();
+updateQuestsBadge();
+updateContinueBtn();
+updateInstallBtn();
 
 if (deviceMode) {
   applyDeviceMode();
   deviceScreen.classList.add('hidden');
-  mainMenu.classList.remove('hidden');
+  showMainMenu();
 } else {
   deviceScreen.classList.remove('hidden');
 }
