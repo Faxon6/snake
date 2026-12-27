@@ -1,4 +1,4 @@
-const CACHE_NAME = 'snake-pwa-v16';
+const CACHE_NAME = 'snake-pwa-v17';
 const ASSETS = [
   './',
   './index.html',
