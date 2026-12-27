@@ -1398,11 +1398,28 @@ confirmExitYes.addEventListener('click', () => {
 });
 confirmExitNo.addEventListener('click', () => hideConfirmExit());
 
-settingsBtn.addEventListener('click', () => {
+let settingsPausedGame = false;
+function openSettings() {
+  if (started && !gameOver && !paused) {
+    togglePause();
+    settingsPausedGame = true;
+  } else {
+    settingsPausedGame = false;
+  }
   settingsModal.classList.remove('hidden');
   renderAchievements();
+}
+function closeSettingsModal() {
+  if (settingsModal.classList.contains('hidden')) return;
+  settingsModal.classList.add('hidden');
+  if (settingsPausedGame && paused && started && !gameOver) togglePause();
+  settingsPausedGame = false;
+}
+settingsBtn.addEventListener('click', openSettings);
+closeSettings.addEventListener('click', closeSettingsModal);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) closeSettingsModal();
 });
-closeSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
 
 bindGlassSelect(skinSel, (v) => { if (isSkinOwned(v)) equipSkin(v); });
 bindGlassSelect(voiceSel, (v) => {

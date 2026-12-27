@@ -1245,4 +1245,135 @@ body.theme-light .shop-screen .shop-filter-btn.active { color: #92400e; }
 }
 body.mode-mobile .shop-screen { padding: 68px 12px 20px; }
 
+/* ============================================================
+   НАСТРОЙКИ (в стиле главного меню)
+   ============================================================ */
+.settings-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 76px 16px 28px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(74,222,128,.10), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgba(168,85,247,.14), transparent 55%),
+    linear-gradient(180deg, #0b0b16 0%, #0e0e1e 55%, #12102a 100%);
+  color: var(--glass-text);
+  -webkit-tap-highlight-color: transparent;
+}
+body.theme-light .settings-screen {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(74,222,128,.18), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, rgba(168,85,247,.16), transparent 55%),
+    linear-gradient(180deg, #eef1f7 0%, #e8ecf5 100%);
+}
+.settings-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+  animation: shopShellIn .4s cubic-bezier(.2,.8,.2,1) both;
+}
+.settings-top { animation-delay: 0s; }
+.settings-logo { width: 46px; height: 46px; font-size: 22px; border-radius: 14px; }
+.settings-title {
+  font-size: 24px;
+  background: linear-gradient(90deg, #7dd3fc, #a7f3d0 45%, #4ade80);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 14px rgba(74,222,128,.22));
+}
+.settings-screen .settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  overflow: visible;
+}
+.settings-screen .setting-group {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+  animation: menuItemIn .45s cubic-bezier(.2,.8,.2,1) both;
+  transition: border-color .2s, box-shadow .25s;
+}
+.settings-screen .setting-group:hover {
+  border-color: rgba(255,255,255,.28);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.theme-light .settings-screen .setting-group { background: rgba(255,255,255,.6); }
+.settings-screen .setting-group:nth-child(1) { animation-delay: .05s; }
+.settings-screen .setting-group:nth-child(2) { animation-delay: .10s; }
+.settings-screen .setting-group:nth-child(3) { animation-delay: .15s; }
+.settings-screen .setting-group:nth-child(4) { animation-delay: .20s; }
+.settings-screen .setting-group:nth-child(5) { animation-delay: .25s; }
+.settings-screen .group-title.menu-section-title {
+  padding: 0 0 8px;
+}
+.settings-screen .setting-rows { display: flex; flex-direction: column; gap: 8px; }
+.settings-screen .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(255,255,255,.05);
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .15s;
+}
+.settings-screen .setting-row:hover {
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.16);
+  transform: translateY(-1px);
+}
+.theme-light .settings-screen .setting-row { background: rgba(0,0,0,.04); }
+.theme-light .settings-screen .setting-row:hover { background: rgba(0,0,0,.07); }
+.settings-screen .setting-label { font-size: 15px; font-weight: 500; }
+.settings-screen .file-row {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255,255,255,.2);
+  background: rgba(255,255,255,.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color .2s, background .2s;
+}
+.settings-screen .file-row:hover { border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.06); }
+.theme-light .settings-screen .file-row { background: rgba(0,0,0,.03); border-color: rgba(0,0,0,.15); }
+.settings-screen .achievements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.settings-screen .achievements-list li { margin: 0; }
+
+@media (max-width: 560px) {
+  .settings-screen { padding: 68px 12px 20px; }
+  .settings-logo { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+  .settings-title { font-size: 20px; }
+  .settings-screen .setting-group { padding: 12px; border-radius: 16px; }
+  .settings-screen .setting-row { min-height: 46px; padding: 9px 12px; }
+  .settings-screen .setting-label { font-size: 14px; }
+}
+body.mode-mobile .settings-screen { padding: 68px 12px 20px; }
+body.mode-mobile .settings-screen .setting-row { min-height: 46px; padding: 9px 12px; }
+body.mode-mobile .settings-screen .setting-label { font-size: 14px; }
+
 .hidden { display: none !important; }
