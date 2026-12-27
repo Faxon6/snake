@@ -37,7 +37,6 @@ const sfxVolInput = document.getElementById('sfx-volume');
 const musicToggle = document.getElementById('music-toggle');
 const sfxToggle = document.getElementById('sfx-toggle');
 const stepToggle = document.getElementById('step-toggle');
-const voiceToggle = document.getElementById('voice-toggle');
 const mobileToggle = document.getElementById('mobile-toggle');
 const customMusicInput = document.getElementById('custom-music');
 const musicNameEl = document.getElementById('music-name');
@@ -106,26 +105,6 @@ function setupGlassSelect(selectEl) {
 }
 
 const skinSel = setupGlassSelect(document.getElementById('skin-select'));
-
-const VOICE_NAMES = { female: 'Женский', male: 'Мужской' };
-
-function setVoiceSeg(v) {
-  const seg = document.getElementById('voice-seg');
-  if (!seg) return;
-  seg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.value === v));
-}
-(function initVoiceSeg() {
-  const seg = document.getElementById('voice-seg');
-  if (!seg) return;
-  seg.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    settings.voiceGender = btn.dataset.value;
-    localStorage.setItem('snake-voice-gender', btn.dataset.value);
-    setVoiceSeg(btn.dataset.value);
-    initVoice();
-  });
-})();
 
 function bindGlassSelect(sel, onChange) {
   sel.trigger.addEventListener('click', (e) => {
@@ -256,8 +235,6 @@ let settings = {
   musicOn: localStorage.getItem('snake-music-on') !== 'false',
   sfxOn: localStorage.getItem('snake-sfx-on') !== 'false',
   stepOn: localStorage.getItem('snake-step-on') === 'true',
-  voiceOn: localStorage.getItem('snake-voice-on') === 'true',
-  voiceGender: localStorage.getItem('snake-voice-gender') || 'female',
   vibrationOn: localStorage.getItem('snake-vibration-on') !== 'false'
 };
 
@@ -833,33 +810,6 @@ function stopBgMusic() {
   if (melodyTimer) clearTimeout(melodyTimer);
 }
 
-let voiceRu = null;
-function initVoice() {
-  if (!('speechSynthesis' in window)) return;
-  function pick() {
-    const voices = speechSynthesis.getVoices();
-    const ru = voices.filter(v => v.lang.startsWith('ru'));
-    if (ru.length === 0) { voiceRu = null; return; }
-    const female = ru.find(v => /female|ирина|alena|milena|татьян/i.test(v.name));
-    const male = ru.find(v => /male|дмитрий|pavel|юрий/i.test(v.name));
-    if (settings.voiceGender === 'female') voiceRu = female || ru[0];
-    else voiceRu = male || ru[ru.length - 1];
-  }
-  pick();
-  speechSynthesis.onvoiceschanged = pick;
-}
-
-function speak(text) {
-  if (!settings.voiceOn || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU';
-  if (voiceRu) u.voice = voiceRu;
-  u.volume = 0.8;
-  u.rate = 1;
-  speechSynthesis.speak(u);
-}
-
 function roundRect(x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -1218,7 +1168,6 @@ function tick() {
         const ny = Math.floor(Math.random() * worldRows);
         if (isCellFree(nx, ny)) { snake[0] = { x: nx, y: ny }; updateCamera(true); break; }
       }
-      speak('Телепорт!');
     }
 
     const prevMult = comboMultEl.textContent;
@@ -1251,9 +1200,6 @@ function tick() {
     playSfx(ft.sound.freq, ft.sound.dur, ft.sound.wave);
     if (ft.sound.follow) setTimeout(() => playSfx(ft.sound.follow.freq, ft.sound.follow.dur, ft.sound.wave), 100);
     vibrate(eaten.type === 'golden' ? 60 : 30);
-
-    if (eaten.type === 'golden') speak('Отлично!');
-    else if (eaten.type === 'rotten') speak('Фу, гнилое');
 
     spawnParticles(eaten.x, eaten.y, eaten.type);
     if (eaten.type === 'golden') unlockAchievement('golden', { type: 'golden' });
@@ -1316,7 +1262,6 @@ function killPlayer() {
   playSfx(200, 0.4, 'sawtooth');
   setTimeout(() => playSfx(150, 0.5, 'sawtooth'), 300);
   vibrate([80, 40, 120]);
-  speak('Игра окончена');
   if (customAudio) customAudio.pause();
   stopBgMusic();
   const earned = awardCoins();
@@ -1346,7 +1291,6 @@ function killPlayer() {
       bump(bestEl);
       newRecordEl.classList.remove('hidden');
       spawnConfetti();
-      speak('Новый рекорд!');
       vibrate([30, 40, 30]);
     } else {
       newRecordEl.classList.add('hidden');
@@ -1372,7 +1316,6 @@ function endRace(win) {
   clearInterval(loopId);
   if (survivorTimer) clearTimeout(survivorTimer);
   playSfx(win ? 880 : 200, 0.4, win ? 'sine' : 'sawtooth');
-  speak(win ? 'Победа!' : 'Ты проиграл');
   if (win) unlockAchievement('race_win', { type: 'race_win' });
   if (customAudio) customAudio.pause();
   stopBgMusic();
@@ -2157,7 +2100,6 @@ function renderShop() {
         localStorage.setItem('snake-owned', JSON.stringify(ownedSkins));
         equipSkin(c.id);
         playSfx(880, 0.15, 'sine');
-        speak(SKIN_NAMES[c.id] + ' куплен!');
         showToast('Куплено: ' + c.name, 'coin');
       } else {
         playSfx(160, 0.2, 'sawtooth');
@@ -2297,11 +2239,6 @@ stepToggle.addEventListener('change', () => {
   settings.stepOn = stepToggle.checked;
   localStorage.setItem('snake-step-on', settings.stepOn);
 });
-voiceToggle.addEventListener('change', () => {
-  settings.voiceOn = voiceToggle.checked;
-  localStorage.setItem('snake-voice-on', settings.voiceOn);
-  if (settings.voiceOn) speak('Голос включен');
-});
 vibrationToggle.addEventListener('change', () => {
   settings.vibrationOn = vibrationToggle.checked;
   localStorage.setItem('snake-vibration-on', settings.vibrationOn);
@@ -2423,20 +2360,17 @@ confirmResetYes.addEventListener('click', () => {
   resetProgress();
 });
 
-setVoiceSeg(settings.voiceGender);
 musicVolInput.value = settings.musicVolume;
 sfxVolInput.value = settings.sfxVolume;
 musicToggle.checked = settings.musicOn;
 sfxToggle.checked = settings.sfxOn;
 stepToggle.checked = settings.stepOn;
-voiceToggle.checked = settings.voiceOn;
 vibrationToggle.checked = settings.vibrationOn;
 applyTheme();
 renderSkinSelect();
 updateCoinUI();
 
 initAudio();
-initVoice();
 init();
 renderAchievements();
 renderStats();
