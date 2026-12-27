@@ -3,20 +3,269 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>🐍 Змейка</title>
+  <title>Змейка</title>
+  <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0e0e18">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <button id="menu-btn" class="page-corner top-left" title="Выйти в меню">☰</button>
-  <button id="theme-btn" class="page-corner top-right" title="Сменить тему">🌙</button>
-  <button id="settings-btn" class="page-corner settings-pos" title="Настройки">⚙️</button>
-  <button id="shop-btn" class="page-corner shop-pos" title="Магазин скинов">🛒</button>
+  <!-- Набор векторных иконок (одинаково выглядит на всех устройствах) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-snake" viewBox="0 0 24 24">
+      <path d="M4 17.5h9.4a3.2 3.2 0 0 0 0-6.4h-3a3.2 3.2 0 0 1 0-6.4h5.2"/>
+      <circle cx="17.9" cy="4.7" r="2.4"/>
+      <circle cx="18.6" cy="4.1" r=".75" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.8"/>
+      <circle cx="12" cy="12" r="5.5" opacity=".45" stroke-width="1.2"/>
+      <path d="M12 8.2l1.1 2.7 2.7 1.1-2.7 1.1L12 15.8l-1.1-2.7L8.2 12l2.7-1.1z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24">
+      <path d="M3 4h2.2l2.1 10.1a2 2 0 0 0 2 1.6h7.5a2 2 0 0 0 1.95-1.55L20.5 8H6.2"/>
+      <circle cx="9.4" cy="19.4" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="17.5" cy="19.4" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="6.8"/>
+      <circle cx="12" cy="12" r="2.9"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4" transform="rotate(60 12 12)"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4" transform="rotate(120 12 12)"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4" transform="rotate(180 12 12)"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4" transform="rotate(240 12 12)"/>
+      <path d="M12 3.3v2.3" stroke-width="3.4" transform="rotate(300 12 12)"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20.5 14.4A8.6 8.6 0 1 1 9.6 3.5a6.9 6.9 0 0 0 10.9 10.9z"/>
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M4.8 12.6l4.7 4.7L19.2 6.8"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24">
+      <path d="M6 9.2l6 6 6-6"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M7.8 5.4v13.2a.9.9 0 0 0 1.38.77l10.3-6.6a.9.9 0 0 0 0-1.54L9.18 4.63A.9.9 0 0 0 7.8 5.4z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <rect x="6.8" y="5" width="3.6" height="14" rx="1.5" fill="currentColor" stroke="none"/>
+      <rect x="13.6" y="5" width="3.6" height="14" rx="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24">
+      <path d="M12 19V5M6 11l6-6 6 6"/>
+    </symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24">
+      <path d="M12 5v14M6 13l6 6 6-6"/>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M19 12H5M11 6l-6 6 6 6"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M5 12h14M13 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24">
+      <path d="M8 4.2h8v4.9a4 4 0 0 1-8 0V4.2z" fill="currentColor" fill-opacity=".12"/>
+      <path d="M8 5.9H5.4a.9.9 0 0 0-.9.9c0 2.1 1.1 3.8 3.5 4.2"/>
+      <path d="M16 5.9h2.6a.9.9 0 0 1 .9.9c0 2.1-1.1 3.8-3.5 4.2"/>
+      <path d="M12 13.2v3.4"/>
+      <path d="M8.2 20.2h7.6"/>
+      <path d="M9.6 20.2c0-2.1 1-3.6 2.4-3.6s2.4 1.5 2.4 3.6"/>
+    </symbol>
+    <symbol id="i-robot" viewBox="0 0 24 24">
+      <rect x="4.8" y="8" width="14.4" height="11" rx="3.4" fill="currentColor" fill-opacity=".08"/>
+      <path d="M12 8V5.3"/>
+      <circle cx="12" cy="3.9" r="1.25" fill="currentColor" stroke="none"/>
+      <circle cx="9.3" cy="12.5" r="1.15" fill="currentColor" stroke="none"/>
+      <circle cx="14.7" cy="12.5" r="1.15" fill="currentColor" stroke="none"/>
+      <path d="M9.2 15.7h5.6"/>
+      <path d="M2.9 11.9v3.2M21.1 11.9v3.2"/>
+    </symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24">
+      <rect x="3" y="8" width="18" height="8" rx="2.2" fill="currentColor" fill-opacity=".1"/>
+      <path d="M7.2 8v2.8M10.4 8v4.4M13.6 8v2.8M16.8 8v4.4"/>
+    </symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24">
+      <path d="M12 7.4c-.9-.8-2-.9-3.1-.5C6.7 7.6 5.4 10 5.8 12.8c.5 3.7 2.9 7.4 5.2 7.4 1 0 1.2-.5 2-.5s1 .5 2 .5c2.3 0 4.7-3.7 5.2-7.4.4-2.8-.9-5.2-3.1-5.9-1.1-.4-2.2-.3-3.1.5z" fill="currentColor" fill-opacity=".1"/>
+      <path d="M12 7.4c0-1.4.2-2.4.7-3.4"/>
+      <path d="M12.6 5.2C13.2 3.2 15 2 17.4 1.8 17.2 4 15.6 5.4 12.6 5.2Z" fill="currentColor" fill-opacity=".35" stroke-width="1.3"/>
+    </symbol>
+    <symbol id="i-apple-gold" viewBox="0 0 24 24">
+      <path d="M12 7.4c-.9-.8-2-.9-3.1-.5C6.7 7.6 5.4 10 5.8 12.8c.5 3.7 2.9 7.4 5.2 7.4 1 0 1.2-.5 2-.5s1 .5 2 .5c2.3 0 4.7-3.7 5.2-7.4.4-2.8-.9-5.2-3.1-5.9-1.1-.4-2.2-.3-3.1.5z" fill="currentColor" fill-opacity=".16"/>
+      <path d="M12 7.3c0-1.9.6-3.2 1.8-4.2"/>
+      <path d="M19.8 2.4l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8.8-1.9z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="currentColor" fill-opacity=".1"/>
+      <path d="M12.4 20.2c1.4 0 2.5-1 2.5-2.4 0-1.4-1.2-2.3-2.5-4-1.3 1.7-2.5 2.6-2.5 4 0 1.4 1.1 2.4 2.5 2.4z" fill="currentColor" fill-opacity=".32" stroke="none"/>
+    </symbol>
+    <symbol id="i-bricks" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2.4" fill="currentColor" fill-opacity=".08"/>
+      <path d="M3 12h18"/>
+      <path d="M9 5v7M15 5v7M6 12v7M12 12v7M18 12v7" stroke-width="1.6"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path d="M12 3.4l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8L12 3.4z" fill="currentColor" fill-opacity=".14"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.6"/>
+      <circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity=".12"/>
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24">
+      <path d="M4.2 7.8l3.9 3.4L12 5l3.9 6.2 3.9-3.4-1.4 9.8H5.6L4.2 7.8z" fill="currentColor" fill-opacity=".12"/>
+      <path d="M5.8 20.4h12.4"/>
+      <circle cx="4.2" cy="7.8" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="5" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="19.8" cy="7.8" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24">
+      <path d="M5.5 3.8v17"/>
+      <path d="M5.5 4.8h12v7.2h-12z"/>
+      <path d="M11.5 4.8v7.2M5.5 8.4h12"/>
+      <path d="M5.5 4.8h6v3.6h-6zM11.5 8.4h6v3.6h-6z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-stopwatch" viewBox="0 0 24 24">
+      <circle cx="12" cy="13.6" r="7.4" fill="currentColor" fill-opacity=".08"/>
+      <path d="M12 2.8v3.4M9.8 2.8h4.4"/>
+      <path d="M18.4 7.7l1.5-1.5"/>
+      <path d="M12 13.6l2.6-2.3"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect x="5.2" y="10.4" width="13.6" height="9.6" rx="2.6" fill="currentColor" fill-opacity=".08"/>
+      <path d="M8.2 10.4V7.8a3.8 3.8 0 0 1 7.6 0v2.6"/>
+      <circle cx="12" cy="14.7" r="1.3" fill="currentColor" stroke="none"/>
+      <path d="M12 15.9v1.7"/>
+    </symbol>
+    <symbol id="i-sad" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.8"/>
+      <circle cx="9.1" cy="10" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="14.9" cy="10" r="1" fill="currentColor" stroke="none"/>
+      <path d="M8.6 16.2c.8-1.4 2-2.1 3.4-2.1s2.6.7 3.4 2.1"/>
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+      <path d="M9.6 3.6l1.5 4.1 4.1 1.5-4.1 1.5-1.5 4.1-1.5-4.1L4 9.2l4.1-1.5L9.6 3.6z" fill="currentColor" fill-opacity=".16"/>
+      <path d="M17.4 12.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9.9-2.4z" fill="currentColor" fill-opacity=".16"/>
+    </symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M3.2 9.6h3.4L11.4 5.9a.8.8 0 0 1 1.3.64v10.92a.8.8 0 0 1-1.3.64L6.6 14.4H3.2a1 1 0 0 1-1-1v-2.8a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity=".1"/>
+      <path d="M15.6 9.4a3.7 3.7 0 0 1 0 5.2"/>
+      <path d="M18.2 7a7.2 7.2 0 0 1 0 10"/>
+    </symbol>
+    <symbol id="i-music" viewBox="0 0 24 24">
+      <path d="M9 18V5.6l10-2v12.2"/>
+      <path d="M9 9.4l10-2" opacity=".55" stroke-width="1.4"/>
+      <circle cx="6.6" cy="18" r="2.4"/>
+      <circle cx="16.6" cy="15.8" r="2.4"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h9M17 7h3"/>
+      <circle cx="15" cy="7" r="2"/>
+      <path d="M4 12h3M11 12h9"/>
+      <circle cx="9" cy="12" r="2"/>
+      <path d="M4 17h7M15 17h5"/>
+      <circle cx="13" cy="17" r="2"/>
+    </symbol>
+    <symbol id="i-footsteps" viewBox="0 0 24 24">
+      <g fill="currentColor" stroke="none">
+        <ellipse cx="8.3" cy="15.4" rx="2.6" ry="4.5" transform="rotate(-16 8.3 15.4)"/>
+        <circle cx="5.7" cy="9.4" r=".85"/>
+        <circle cx="7.5" cy="8.3" r="1"/>
+        <circle cx="9.5" cy="8.4" r="1"/>
+        <circle cx="11.1" cy="9.8" r=".85"/>
+        <ellipse cx="15.7" cy="9.2" rx="2.6" ry="4.5" transform="rotate(-16 15.7 9.2)"/>
+        <circle cx="13.1" cy="3.2" r=".85"/>
+        <circle cx="14.9" cy="2.1" r="1"/>
+        <circle cx="16.9" cy="2.2" r="1"/>
+        <circle cx="18.5" cy="3.6" r=".85"/>
+      </g>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3.2 7.4a2 2 0 0 1 2-2h4l2.1 2.2h7.5a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5.2a2 2 0 0 1-2-2V7.4z" fill="currentColor" fill-opacity=".1"/>
+      <path d="M9.8 15.8v-5.2l4.4-.9v5.2" stroke-width="1.5"/>
+      <circle cx="8.5" cy="15.8" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="12.9" cy="14.9" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-speech" viewBox="0 0 24 24">
+      <path d="M12 3.4C7.3 3.4 3.4 6.8 3.4 11c0 1.9.8 3.6 2.1 4.9L4 20.6l5.1-1.6c.9.3 1.9.5 2.9.5 4.7 0 8.6-3.4 8.6-7.6S16.7 3.4 12 3.4z" fill="currentColor" fill-opacity=".1"/>
+      <path d="M8.8 12v-2.2M12 12.8V9M15.2 12v-2.2"/>
+    </symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24">
+      <rect x="9" y="3" width="6" height="10.6" rx="3" fill="currentColor" fill-opacity=".1"/>
+      <path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0"/>
+      <path d="M12 17.6v3.2"/>
+      <path d="M8.6 20.8h6.8"/>
+    </symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24">
+      <path d="M12 3.2a8.8 8.8 0 1 0 0 17.6c1.5 0 2.4-.6 2.4-1.8 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.2 0-1 .8-1.7 1.9-1.7h1.7c2.2 0 4.2-1.6 4.2-4.1 0-4.4-4-7.4-9.2-7.4z" fill="currentColor" fill-opacity=".08"/>
+      <circle cx="7.9" cy="10.2" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="10.6" cy="6.9" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="14.6" cy="6.7" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="17.3" cy="10" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24">
+      <path d="M8 7.6h8.2a4.8 4.8 0 0 1 4.7 3.9l.5 3a2.5 2.5 0 0 1-4.3 2.2l-1.7-1.8H8.6l-1.7 1.8a2.5 2.5 0 0 1-4.3-2.2l.5-3A4.8 4.8 0 0 1 8 7.6z" fill="currentColor" fill-opacity=".08"/>
+      <path d="M7.4 9.9v3.4M5.7 11.6h3.4"/>
+      <circle cx="16.2" cy="10.8" r="1.05" fill="currentColor" stroke="none"/>
+      <circle cx="17.9" cy="12.6" r="1.05" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="2.8" y="4.2" width="18.4" height="12" rx="2.4" fill="currentColor" fill-opacity=".08"/>
+      <path d="M12 16.2v4.2M8.2 20.4h7.6"/>
+    </symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24">
+      <rect x="6.4" y="2.8" width="11.2" height="18.4" rx="2.8" fill="currentColor" fill-opacity=".08"/>
+      <path d="M10.4 18.4h3.2"/>
+    </symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24">
+      <rect x="2.4" y="6.2" width="19.2" height="11.6" rx="2.6" fill="currentColor" fill-opacity=".08"/>
+      <path d="M6.1 9.9h.01M9.2 9.9h.01M12.3 9.9h.01M15.4 9.9h.01M18.5 9.9h.01" stroke-width="2.4"/>
+      <path d="M8.2 14h7.6"/>
+    </symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24">
+      <path d="M9.5 12.2V5.6a1.5 1.5 0 0 1 3 0v5.2"/>
+      <path d="M12.5 10.8V9.6a1.5 1.5 0 0 1 3 0v1.8"/>
+      <path d="M15.5 11.4v-.9a1.5 1.5 0 0 1 3 0v4.3c0 3.2-2.1 5.3-5.2 5.3h-1.6c-1.6 0-2.9-.8-3.7-2.2l-2.4-4.2a1.55 1.55 0 0 1 2.7-1.5L9.5 12.6"/>
+    </symbol>
+    <symbol id="i-gauge-slow" viewBox="0 0 24 24">
+      <path d="M4.4 11.1a8.4 8.4 0 0 1 15.2 0"/>
+      <path d="M12 14.6l-4.5-2.6"/>
+      <circle cx="12" cy="14.6" r="1.5" fill="currentColor" stroke="none"/>
+      <path d="M8.4 19h7.2"/>
+    </symbol>
+    <symbol id="i-gauge-normal" viewBox="0 0 24 24">
+      <path d="M4.4 11.1a8.4 8.4 0 0 1 15.2 0"/>
+      <path d="M12 14.6V9.2"/>
+      <circle cx="12" cy="14.6" r="1.5" fill="currentColor" stroke="none"/>
+      <path d="M8.4 19h7.2"/>
+    </symbol>
+    <symbol id="i-gauge-fast" viewBox="0 0 24 24">
+      <path d="M4.4 11.1a8.4 8.4 0 0 1 15.2 0"/>
+      <path d="M12 14.6l4.5-2.6"/>
+      <circle cx="12" cy="14.6" r="1.5" fill="currentColor" stroke="none"/>
+      <path d="M8.4 19h7.2"/>
+    </symbol>
+  </svg>
 
-  <h1>🐍 Змейка</h1>
-  <div class="coin-bar"><span class="coin-icon">🪙</span> <span id="coins">0</span></div>
+  <button id="menu-btn" class="page-corner top-left" title="Выйти в меню"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+  <button id="theme-btn" class="page-corner top-right" title="Сменить тему"><svg class="ico" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+  <button id="settings-btn" class="page-corner settings-pos" title="Настройки"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg></button>
+  <button id="shop-btn" class="page-corner shop-pos" title="Магазин скинов"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg></button>
+
+  <h1><svg class="ico h1-ico" aria-hidden="true"><use href="#i-snake"></use></svg>Змейка</h1>
+  <div class="coin-bar"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="coins">0</span></div>
   <div class="hud">
     <div class="hud-main">
       <div class="hud-chip hud-score">
@@ -24,67 +273,67 @@
         <span id="score" class="hud-value">0</span>
       </div>
       <div class="hud-chip hud-best">
-        <span class="hud-label">🏆 Рекорд</span>
+        <span class="hud-label"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg>Рекорд</span>
         <span id="best" class="hud-value">0</span>
       </div>
       <div id="ai-score-wrap" class="hud-chip hud-ai hidden">
-        <span class="hud-label">🤖 ИИ</span>
+        <span class="hud-label"><svg class="ico" aria-hidden="true"><use href="#i-robot"></use></svg>ИИ</span>
         <span id="ai-score" class="hud-value">0</span>
       </div>
     </div>
     <div class="hud-sub">
-      <span class="hud-pill">📏 Длина <b id="length">3</b></span>
-      <span class="hud-pill">🍎 <b id="apples">0</b></span>
-      <span id="combo-el" class="hud-combo hidden">🔥 Комбо ×<b id="combo-mult">1</b></span>
+      <span class="hud-pill"><svg class="ico" aria-hidden="true"><use href="#i-ruler"></use></svg>Длина <b id="length">3</b></span>
+      <span class="hud-pill"><svg class="ico ico-apple" aria-hidden="true"><use href="#i-apple"></use></svg><b id="apples">0</b></span>
+      <span id="combo-el" class="hud-combo hidden"><svg class="ico" aria-hidden="true"><use href="#i-flame"></use></svg>Комбо ×<b id="combo-mult">1</b></span>
     </div>
   </div>
 
   <div class="game-container">
     <canvas id="game" width="400" height="400"></canvas>
 
-    <button id="pause-btn" class="corner-btn top-left" title="Пауза (Пробел)">⏸</button>
-    <button id="walls-btn" class="corner-btn top-right" title="Проход сквозь стены">🧱</button>
+    <button id="pause-btn" class="corner-btn top-left" title="Пауза (Пробел)"><svg class="ico" aria-hidden="true"><use href="#i-pause"></use></svg></button>
+    <button id="walls-btn" class="corner-btn top-right" title="Проход сквозь стены"><svg class="ico" aria-hidden="true"><use href="#i-bricks"></use></svg></button>
 
     <div id="pause-screen" class="overlay hidden">
-      <h2>⏸ Пауза</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#i-pause"></use></svg>Пауза</h2>
       <p>Нажми Пробел или кнопку ниже, чтобы продолжить</p>
-      <button id="resume-btn" class="big-btn">▶ Продолжить</button>
+      <button id="resume-btn" class="big-btn"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg>Продолжить</button>
     </div>
 
     <div id="game-over" class="overlay hidden">
       <h2 id="game-over-title">Игра окончена!</h2>
       <p>Счёт: <span id="final-score">0</span></p>
       <p id="earned-coins" class="earned-coins hidden"></p>
-      <p id="new-record" class="hidden">🏆 Новый рекорд!</p>
+      <p id="new-record" class="hidden"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg>Новый рекорд!</p>
       <button id="restart" class="big-btn">Играть снова</button>
-      <button id="exit-to-menu" class="glass-btn">☰ Выйти в меню</button>
+      <button id="exit-to-menu" class="glass-btn"><svg class="ico" aria-hidden="true"><use href="#i-menu"></use></svg>Выйти в меню</button>
     </div>
 
     <div id="achievement-toast" class="toast hidden"></div>
   </div>
 
   <div id="touch-controls" class="touch-controls">
-    <button class="touch-arrow touch-up" data-dir="up">▲</button>
+    <button class="touch-arrow touch-up" data-dir="up"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up"></use></svg></button>
     <div class="touch-row">
-      <button class="touch-arrow touch-left" data-dir="left">◀</button>
-      <button class="touch-arrow touch-down" data-dir="down">▼</button>
-      <button class="touch-arrow touch-right" data-dir="right">▶</button>
+      <button class="touch-arrow touch-left" data-dir="left"><svg class="ico" aria-hidden="true"><use href="#i-arrow-left"></use></svg></button>
+      <button class="touch-arrow touch-down" data-dir="down"><svg class="ico" aria-hidden="true"><use href="#i-arrow-down"></use></svg></button>
+      <button class="touch-arrow touch-right" data-dir="right"><svg class="ico" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
     </div>
   </div>
 
   <div id="device-screen" class="overlay-full">
     <div class="glass-card device-card">
       <div class="glass-header">
-        <h2>🐍 Змейка</h2>
+        <h2><svg class="ico" aria-hidden="true"><use href="#i-snake"></use></svg>Змейка</h2>
       </div>
       <div class="settings-list">
         <div class="group-title" style="padding: 16px 4px 8px;">С какого устройства вы играете?</div>
         <div class="field-choice device-choice" data-device="desktop">
-          <div class="field-choice-title">💻 Компьютер</div>
+          <div class="field-choice-title"><svg class="ico" aria-hidden="true"><use href="#i-monitor"></use></svg>Компьютер</div>
           <div class="field-choice-desc">Клавиатура, стрелки, WASD</div>
         </div>
         <div class="field-choice device-choice" data-device="mobile">
-          <div class="field-choice-title">📱 Телефон / планшет</div>
+          <div class="field-choice-title"><svg class="ico" aria-hidden="true"><use href="#i-smartphone"></use></svg>Телефон / планшет</div>
           <div class="field-choice-desc">Экранные стрелки и свайпы</div>
         </div>
       </div>
@@ -104,13 +353,13 @@
     <div class="menu-shell">
       <header class="menu-top">
         <div class="menu-brand">
-          <div class="menu-logo">🐍</div>
+          <div class="menu-logo"><svg class="ico" aria-hidden="true"><use href="#i-snake"></use></svg></div>
           <div>
             <div class="menu-title">Змейка</div>
             <div class="menu-subtitle">Выбери режим — и вперёд!</div>
           </div>
         </div>
-        <div class="menu-wallet"><span class="coin-icon">🪙</span> <span id="menu-coins">0</span></div>
+        <div class="menu-wallet"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="menu-coins">0</span></div>
       </header>
 
       <section class="menu-section">
@@ -159,7 +408,7 @@
               <div class="tile-name">Обычный</div>
               <div class="tile-desc">Классика: собирай яблоки и бей рекорд</div>
             </div>
-            <span class="tile-check">✓</span>
+            <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
 
           <button class="menu-tile mode-choice" data-mode="race" type="button">
@@ -219,7 +468,7 @@
               <div class="tile-name">Гонка с ИИ</div>
               <div class="tile-desc">Кто первый наберёт 20 очков</div>
             </div>
-            <span class="tile-check">✓</span>
+            <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
         </div>
       </section>
@@ -238,7 +487,7 @@
               <div class="tile-name">Стандартное</div>
               <div class="tile-desc">20×20 · классика</div>
             </div>
-            <span class="tile-check">✓</span>
+            <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
 
           <button class="menu-tile menu-tile-sm field-choice" data-size="large" type="button">
@@ -253,7 +502,7 @@
               <div class="tile-name">Большое</div>
               <div class="tile-desc">63×63 · с камерой</div>
             </div>
-            <span class="tile-check">✓</span>
+            <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
         </div>
       </section>
@@ -261,15 +510,15 @@
       <section class="menu-section">
         <div class="menu-section-title"><span>Скорость</span></div>
         <div class="speed-buttons">
-          <button data-speed="200" class="speed-btn" type="button"><span class="speed-emoji">🐢</span><span>Медленно</span></button>
-          <button data-speed="120" class="speed-btn active" type="button"><span class="speed-emoji">🚶</span><span>Нормально</span></button>
-          <button data-speed="70" class="speed-btn" type="button"><span class="speed-emoji">🐇</span><span>Быстро</span></button>
+          <button data-speed="200" class="speed-btn" type="button"><span class="speed-ico"><svg class="ico" aria-hidden="true"><use href="#i-gauge-slow"></use></svg></span><span>Медленно</span></button>
+          <button data-speed="120" class="speed-btn active" type="button"><span class="speed-ico"><svg class="ico" aria-hidden="true"><use href="#i-gauge-normal"></use></svg></span><span>Нормально</span></button>
+          <button data-speed="70" class="speed-btn" type="button"><span class="speed-ico"><svg class="ico" aria-hidden="true"><use href="#i-gauge-fast"></use></svg></span><span>Быстро</span></button>
         </div>
       </section>
 
       <div class="menu-actions">
         <button id="start-btn" class="start-play-btn" type="button">
-          <span class="start-play-icon">▶</span>
+          <span class="start-play-icon"><svg class="ico" aria-hidden="true"><use href="#i-play"></use></svg></span>
           <span class="start-play-label">Играть</span>
         </button>
       </div>
@@ -285,26 +534,26 @@
     <div class="settings-shell">
       <header class="menu-top settings-top">
         <div class="menu-brand">
-          <div class="menu-logo settings-logo">⚙️</div>
+          <div class="menu-logo settings-logo"><svg class="ico" aria-hidden="true"><use href="#i-gear"></use></svg></div>
           <div>
             <div class="menu-title settings-title">Настройки</div>
             <div class="menu-subtitle">Звук, управление и внешний вид</div>
           </div>
         </div>
-        <button id="close-settings" class="shop-close" title="Закрыть">✕</button>
+        <button id="close-settings" class="shop-close" title="Закрыть"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </header>
 
       <nav class="settings-tabs" id="settings-tabs">
-        <button type="button" class="settings-tab active" data-tab="sound"><span class="tab-ico">🔊</span>Звук</button>
-        <button type="button" class="settings-tab" data-tab="look"><span class="tab-ico">🎨</span>Вид</button>
-        <button type="button" class="settings-tab" data-tab="controls"><span class="tab-ico">🎮</span>Управление</button>
-        <button type="button" class="settings-tab" data-tab="achievements"><span class="tab-ico">🏆</span>Достижения</button>
+        <button type="button" class="settings-tab active" data-tab="sound"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-volume"></use></svg></span>Звук</button>
+        <button type="button" class="settings-tab" data-tab="look"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-palette"></use></svg></span>Вид</button>
+        <button type="button" class="settings-tab" data-tab="controls"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-gamepad"></use></svg></span>Управление</button>
+        <button type="button" class="settings-tab" data-tab="achievements"><span class="tab-ico"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>Достижения</button>
       </nav>
 
       <div class="settings-panels">
         <section class="settings-panel active" data-panel="sound">
           <div class="set-card">
-            <span class="set-icon">🎵</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-music"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Музыка</div>
               <div class="set-desc">Фоновая мелодия во время игры</div>
@@ -316,7 +565,7 @@
           </div>
 
           <div class="set-card set-card-range">
-            <span class="set-icon">🔊</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-volume"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Громкость музыки</div>
               <div class="range-row">
@@ -327,7 +576,7 @@
           </div>
 
           <div class="set-card">
-            <span class="set-icon">✨</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Эффекты</div>
               <div class="set-desc">Звуки поедания яблок и столкновений</div>
@@ -339,7 +588,7 @@
           </div>
 
           <div class="set-card set-card-range">
-            <span class="set-icon">🎚️</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-sliders"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Громкость эффектов</div>
               <div class="range-row">
@@ -350,7 +599,7 @@
           </div>
 
           <div class="set-card">
-            <span class="set-icon">👣</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-footsteps"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Звук шага</div>
               <div class="set-desc">Тихий щелчок на каждом ходе змейки</div>
@@ -362,7 +611,7 @@
           </div>
 
           <label class="set-card set-card-file">
-            <span class="set-icon">📁</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-folder"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Своя музыка</div>
               <div id="music-name" class="music-name">Своя музыка не выбрана</div>
@@ -374,7 +623,7 @@
           <div class="settings-divider"><span>Голосовые комментарии</span></div>
 
           <div class="set-card">
-            <span class="set-icon">🗣️</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-speech"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Голос</div>
               <div class="set-desc">Озвучка событий: яблоки, рекорд, финал</div>
@@ -386,7 +635,7 @@
           </div>
 
           <div class="set-card">
-            <span class="set-icon">🎙️</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-mic"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Тембр голоса</div>
               <div class="set-desc">Мужской или женский</div>
@@ -400,7 +649,7 @@
 
         <section class="settings-panel" data-panel="look">
           <div class="set-card">
-            <span class="set-icon">🐍</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-snake"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Скин змейки</div>
               <div class="set-desc">Новые костюмы открываются в магазине</div>
@@ -408,7 +657,7 @@
             <div class="glass-select" id="skin-select">
               <button type="button" class="glass-select-trigger">
                 <span class="glass-select-value">Классика</span>
-                <span class="glass-select-arrow">▾</span>
+                <span class="glass-select-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
               </button>
               <div class="glass-select-menu" id="skin-select-menu"></div>
             </div>
@@ -417,7 +666,7 @@
 
         <section class="settings-panel" data-panel="controls">
           <div class="set-card">
-            <span class="set-icon">📱</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-smartphone"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Мобильный режим</div>
               <div class="set-desc">Экранные стрелки и свайпы по полю</div>
@@ -429,7 +678,7 @@
           </div>
 
           <div class="set-card set-card-info">
-            <span class="set-icon">⌨️</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-keyboard"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Клавиатура</div>
               <div class="set-desc">Стрелки или WASD — движение · Пробел — пауза</div>
@@ -437,7 +686,7 @@
           </div>
 
           <div class="set-card set-card-info">
-            <span class="set-icon">👆</span>
+            <span class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-touch"></use></svg></span>
             <div class="set-info">
               <div class="set-title">Сенсор</div>
               <div class="set-desc">Свайпы по полю или экранные стрелки внизу</div>
@@ -447,7 +696,7 @@
 
         <section class="settings-panel" data-panel="achievements">
           <div class="ach-head">
-            <div class="set-icon">🏆</div>
+            <div class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></div>
             <div class="set-info">
               <div class="set-title">Достижения</div>
               <div class="set-desc">Открыто <b id="ach-count">0</b> из <b id="ach-total">10</b></div>
@@ -468,15 +717,15 @@
     <div class="shop-shell">
       <header class="menu-top shop-top">
         <div class="menu-brand">
-          <div class="menu-logo shop-logo">🛒</div>
+          <div class="menu-logo shop-logo"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg></div>
           <div>
             <div class="menu-title shop-title">Магазин скинов</div>
             <div class="menu-subtitle">Новые костюмы за монеты</div>
           </div>
         </div>
         <div class="shop-top-right">
-          <span class="coin-bar shop-coins"><span class="coin-icon">🪙</span> <span id="shop-coins">0</span></span>
-          <button id="close-shop" class="shop-close" title="Закрыть">✕</button>
+          <span class="coin-bar shop-coins"><span class="coin-icon"><svg class="ico" aria-hidden="true"><use href="#i-coin"></use></svg></span> <span id="shop-coins">0</span></span>
+          <button id="close-shop" class="shop-close" title="Закрыть"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
       </header>
       <div class="shop-filter" id="shop-filter">

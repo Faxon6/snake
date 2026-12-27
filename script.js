@@ -53,6 +53,22 @@ const shopFilter = document.getElementById('shop-filter');
 const coinsEl = document.getElementById('coins');
 const shopCoinsEl = document.getElementById('shop-coins');
 
+// ==================== ИКОНКИ ====================
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function makeIcon(name, cls = '') {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'ico' + (cls ? ' ' + cls : ''));
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.appendChild(use);
+  return svg;
+}
+function setIcon(el, name, cls = '') {
+  if (!el) return;
+  el.replaceChildren(makeIcon(name, cls));
+}
+
 // ==================== КАСТОМНЫЕ СЕЛЕКТЫ ====================
 function setupGlassSelect(selectEl) {
   const trigger = selectEl.querySelector('.glass-select-trigger');
@@ -334,16 +350,16 @@ const FOOD_TYPES = {
 };
 
 const ACHIEVEMENTS = [
-  { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', icon: '🍎', check: s => s >= 1 },
-  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', icon: '🔟', check: s => s >= 10 },
-  { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', icon: '🎯', check: s => s >= 25 },
-  { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', icon: '🏆', check: s => s >= 50 },
-  { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', icon: '👑', check: s => s >= 100 },
-  { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', icon: '📏', check: (s, len) => len >= 10 },
-  { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', icon: '🐍', check: (s, len) => len >= 20 },
-  { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', icon: '🌟', check: (s, len, ev) => ev && ev.type === 'golden' },
-  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', icon: '🏁', check: (s, len, ev) => ev && ev.type === 'race_win' },
-  { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', icon: '⏱️', check: (s, len, ev) => ev && ev.type === 'survive' }
+  { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', icon: 'apple', check: s => s >= 1 },
+  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', icon: 'star', check: s => s >= 10 },
+  { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', icon: 'target', check: s => s >= 25 },
+  { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', icon: 'trophy', check: s => s >= 50 },
+  { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', icon: 'crown', check: s => s >= 100 },
+  { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', icon: 'ruler', check: (s, len) => len >= 10 },
+  { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', icon: 'snake', check: (s, len) => len >= 20 },
+  { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', icon: 'apple-gold', check: (s, len, ev) => ev && ev.type === 'golden' },
+  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', icon: 'flag', check: (s, len, ev) => ev && ev.type === 'race_win' },
+  { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', icon: 'stopwatch', check: (s, len, ev) => ev && ev.type === 'survive' }
 ];
 
 let unlockedAchievements = JSON.parse(localStorage.getItem('snake-achievements') || '[]');
@@ -519,7 +535,7 @@ function init() {
   lengthEl.textContent = snake.length;
   gameOverEl.classList.add('hidden');
   pauseScreen.classList.add('hidden');
-  pauseBtn.textContent = '⏸';
+  setIcon(pauseBtn, 'pause');
   wallsBtn.classList.remove('active');
   particles = [];
   foods = [];
@@ -892,7 +908,7 @@ function killPlayer() {
     gameOverTitle.textContent = 'Игра окончена!';
     finalScoreEl.textContent = score;
     if (earnedCoinsEl && earned > 0) {
-      earnedCoinsEl.textContent = '🪙 +' + earned;
+      earnedCoinsEl.replaceChildren(makeIcon('coin'), document.createTextNode('+' + earned));
       earnedCoinsEl.classList.remove('hidden');
     } else if (earnedCoinsEl) {
       earnedCoinsEl.classList.add('hidden');
@@ -913,11 +929,11 @@ function endRace(win) {
   stopBgMusic();
   const earned = awardCoins();
   setTimeout(() => {
-    gameOverTitle.textContent = win ? '🏆 Победа!' : '😢 Поражение';
+    gameOverTitle.replaceChildren(makeIcon(win ? 'trophy' : 'sad'), document.createTextNode(win ? 'Победа!' : 'Поражение'));
     finalScoreEl.textContent = score + ' : ' + aiScore;
     newRecordEl.classList.add('hidden');
     if (earnedCoinsEl && earned > 0) {
-      earnedCoinsEl.textContent = '🪙 +' + earned;
+      earnedCoinsEl.replaceChildren(makeIcon('coin'), document.createTextNode('+' + earned));
       earnedCoinsEl.classList.remove('hidden');
     } else if (earnedCoinsEl) {
       earnedCoinsEl.classList.add('hidden');
@@ -1280,14 +1296,18 @@ function unlockAchievement(id, ev) {
   if (!ach.check(score, snake ? snake.length : 0, ev)) return;
   unlockedAchievements.push(id);
   localStorage.setItem('snake-achievements', JSON.stringify(unlockedAchievements));
-  showToast('🏆 ' + ach.name);
+  showToast(ach.name, ach.icon || 'trophy');
   renderAchievements();
 }
 
-function showToast(text) {
-  achToast.textContent = text;
+function showToast(text, iconName = 'trophy') {
+  achToast.replaceChildren(makeIcon(iconName));
+  const label = document.createElement('span');
+  label.textContent = text;
+  achToast.appendChild(label);
   achToast.classList.remove('hidden');
-  setTimeout(() => achToast.classList.add('hidden'), 2500);
+  clearTimeout(showToast.hideTimer);
+  showToast.hideTimer = setTimeout(() => achToast.classList.add('hidden'), 2500);
 }
 
 function bump(el) {
@@ -1307,7 +1327,7 @@ function renderAchievements() {
     li.className = 'ach-card ' + (unlocked ? 'unlocked' : 'locked');
     const icon = document.createElement('span');
     icon.className = 'ach-icon';
-    icon.textContent = unlocked ? (ach.icon || '🏆') : '🔒';
+    icon.appendChild(makeIcon(unlocked ? (ach.icon || 'trophy') : 'lock'));
     const body = document.createElement('div');
     body.className = 'ach-body';
     const name = document.createElement('div');
@@ -1331,7 +1351,7 @@ function renderAchievements() {
 function togglePause() {
   if (gameOver || !started) return;
   paused = !paused;
-  pauseBtn.textContent = paused ? '▶' : '⏸';
+  setIcon(pauseBtn, paused ? 'play' : 'pause');
   pauseScreen.classList.toggle('hidden', !paused);
   if (customAudio) {
     if (paused) customAudio.pause();
@@ -1473,7 +1493,7 @@ confirmExitYes.addEventListener('click', () => {
   gameOverEl.classList.add('hidden');
   pauseScreen.classList.add('hidden');
   paused = false;
-  pauseBtn.textContent = '⏸';
+  setIcon(pauseBtn, 'pause');
   init();
   showMainMenu();
 });
@@ -1627,11 +1647,11 @@ function renderShop() {
     const price = document.createElement('div');
     price.className = 'shop-price';
     if (settings.skin === c.id) {
-      price.textContent = '✓ НАдет';
+      price.replaceChildren(makeIcon('check'), document.createTextNode('Надет'));
     } else if (owned) {
       price.textContent = 'Выбрать';
     } else {
-      price.innerHTML = '🪙 ' + c.price;
+      price.replaceChildren(makeIcon('coin'), document.createTextNode(String(c.price)));
       if (c.cat === 'legendary') price.classList.add('legend');
     }
     card.appendChild(wrap);
@@ -1647,10 +1667,10 @@ function renderShop() {
         equipSkin(c.id);
         playSfx(880, 0.15, 'sine');
         speak(SKIN_NAMES[c.id] + ' куплен!');
-        showToast('🪙 Куплено: ' + c.name);
+        showToast('Куплено: ' + c.name, 'coin');
       } else {
         playSfx(160, 0.2, 'sawtooth');
-        showToast('Не хватает монет');
+        showToast('Не хватает монет', 'coin');
       }
     });
     shopGrid.appendChild(card);
@@ -1794,14 +1814,14 @@ customMusicInput.addEventListener('change', (e) => {
   customAudio = new Audio(URL.createObjectURL(file));
   customAudio.loop = true;
   customAudio.volume = settings.musicVolume / 100;
-  musicNameEl.textContent = '🎵 ' + file.name;
+  musicNameEl.replaceChildren(makeIcon('music'), document.createTextNode(file.name));
   if (settings.musicOn && started) customAudio.play().catch(() => {});
 });
 
 function applyTheme() {
   document.body.classList.remove('theme-dark', 'theme-light');
   document.body.classList.add('theme-' + settings.theme);
-  themeBtn.textContent = settings.theme === 'dark' ? '☀️' : '🌙';
+  setIcon(themeBtn, settings.theme === 'dark' ? 'sun' : 'moon');
 }
 themeBtn.addEventListener('click', () => {
   settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
