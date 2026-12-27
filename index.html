@@ -296,118 +296,167 @@
         <button id="close-settings" class="shop-close" title="Закрыть">✕</button>
       </header>
 
-      <div class="settings-list">
+      <nav class="settings-tabs" id="settings-tabs">
+        <button type="button" class="settings-tab active" data-tab="sound"><span class="tab-ico">🔊</span>Звук</button>
+        <button type="button" class="settings-tab" data-tab="look"><span class="tab-ico">🎨</span>Вид</button>
+        <button type="button" class="settings-tab" data-tab="controls"><span class="tab-ico">🎮</span>Управление</button>
+        <button type="button" class="settings-tab" data-tab="achievements"><span class="tab-ico">🏆</span>Достижения</button>
+      </nav>
 
-        <div class="setting-group">
-          <div class="group-title menu-section-title"><span>Устройство</span></div>
-          <div class="setting-rows">
-            <label class="setting-row">
-              <span class="setting-label">Мобильный режим</span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="mobile-toggle">
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <div class="group-title menu-section-title"><span>Внешний вид</span></div>
-          <div class="setting-rows">
-            <div class="setting-row">
-              <span class="setting-label">Скин змейки</span>
-              <div class="glass-select" id="skin-select">
-                <button type="button" class="glass-select-trigger">
-                  <span class="glass-select-value">Зелёная</span>
-                  <span class="glass-select-arrow">▾</span>
-                </button>
-                <div class="glass-select-menu" id="skin-select-menu"></div>
-              </div>
+      <div class="settings-panels">
+        <section class="settings-panel active" data-panel="sound">
+          <div class="set-card">
+            <span class="set-icon">🎵</span>
+            <div class="set-info">
+              <div class="set-title">Музыка</div>
+              <div class="set-desc">Фоновая мелодия во время игры</div>
             </div>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <div class="group-title menu-section-title"><span>Звук</span></div>
-          <div class="setting-rows">
-            <label class="setting-row">
-              <span class="setting-label">Музыка</span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="music-toggle" checked>
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="music-toggle" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
             </label>
+          </div>
 
-            <label class="setting-row">
-              <span class="setting-label">Громкость музыки</span>
-              <span class="slider-wrap">
+          <div class="set-card set-card-range">
+            <span class="set-icon">🔊</span>
+            <div class="set-info">
+              <div class="set-title">Громкость музыки</div>
+              <div class="range-row">
                 <input type="range" id="music-volume" min="0" max="100" value="30">
-              </span>
-            </label>
-
-            <label class="setting-row">
-              <span class="setting-label">Эффекты</span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="sfx-toggle" checked>
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </span>
-            </label>
-
-            <label class="setting-row">
-              <span class="setting-label">Громкость эффектов</span>
-              <span class="slider-wrap">
-                <input type="range" id="sfx-volume" min="0" max="100" value="60">
-              </span>
-            </label>
-
-            <label class="setting-row">
-              <span class="setting-label">Звук шага</span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="step-toggle">
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </span>
-            </label>
-
-            <label class="file-row">
-              <input type="file" id="custom-music" accept="audio/*">
-              <span class="file-btn">🎵 Выбрать свою музыку</span>
-              <span id="music-name" class="music-name">Своя музыка не выбрана</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <div class="group-title menu-section-title"><span>Голосовые комментарии</span></div>
-          <div class="setting-rows">
-            <label class="setting-row">
-              <span class="setting-label">Включить голос</span>
-              <span class="toggle-switch">
-                <input type="checkbox" id="voice-toggle">
-                <span class="toggle-track"><span class="toggle-thumb"></span></span>
-              </span>
-            </label>
-
-            <div class="setting-row">
-              <span class="setting-label">Голос</span>
-              <div class="glass-select" id="voice-select">
-                <button type="button" class="glass-select-trigger">
-                  <span class="glass-select-value">Женский</span>
-                  <span class="glass-select-arrow">▾</span>
-                </button>
-                <div class="glass-select-menu">
-                  <div class="glass-select-option" data-value="female">Женский</div>
-                  <div class="glass-select-option" data-value="male">Мужской</div>
-                </div>
+                <span class="range-val">30%</span>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="setting-group">
-          <div class="group-title menu-section-title"><span>🏆 Достижения</span></div>
-          <ul id="achievements-ul" class="achievements-list"></ul>
-        </div>
+          <div class="set-card">
+            <span class="set-icon">✨</span>
+            <div class="set-info">
+              <div class="set-title">Эффекты</div>
+              <div class="set-desc">Звуки поедания яблок и столкновений</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="sfx-toggle" checked>
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
 
+          <div class="set-card set-card-range">
+            <span class="set-icon">🎚️</span>
+            <div class="set-info">
+              <div class="set-title">Громкость эффектов</div>
+              <div class="range-row">
+                <input type="range" id="sfx-volume" min="0" max="100" value="60">
+                <span class="range-val">60%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <span class="set-icon">👣</span>
+            <div class="set-info">
+              <div class="set-title">Звук шага</div>
+              <div class="set-desc">Тихий щелчок на каждом ходе змейки</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="step-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+
+          <label class="set-card set-card-file">
+            <span class="set-icon">📁</span>
+            <div class="set-info">
+              <div class="set-title">Своя музыка</div>
+              <div id="music-name" class="music-name">Своя музыка не выбрана</div>
+            </div>
+            <input type="file" id="custom-music" accept="audio/*">
+            <span class="file-btn">Выбрать</span>
+          </label>
+
+          <div class="settings-divider"><span>Голосовые комментарии</span></div>
+
+          <div class="set-card">
+            <span class="set-icon">🗣️</span>
+            <div class="set-info">
+              <div class="set-title">Голос</div>
+              <div class="set-desc">Озвучка событий: яблоки, рекорд, финал</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="voice-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="set-card">
+            <span class="set-icon">🎙️</span>
+            <div class="set-info">
+              <div class="set-title">Тембр голоса</div>
+              <div class="set-desc">Мужской или женский</div>
+            </div>
+            <div class="seg-control" id="voice-seg">
+              <button type="button" class="seg-btn active" data-value="female">Женский</button>
+              <button type="button" class="seg-btn" data-value="male">Мужской</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-panel="look">
+          <div class="set-card">
+            <span class="set-icon">🐍</span>
+            <div class="set-info">
+              <div class="set-title">Скин змейки</div>
+              <div class="set-desc">Новые костюмы открываются в магазине</div>
+            </div>
+            <div class="glass-select" id="skin-select">
+              <button type="button" class="glass-select-trigger">
+                <span class="glass-select-value">Классика</span>
+                <span class="glass-select-arrow">▾</span>
+              </button>
+              <div class="glass-select-menu" id="skin-select-menu"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-panel="controls">
+          <div class="set-card">
+            <span class="set-icon">📱</span>
+            <div class="set-info">
+              <div class="set-title">Мобильный режим</div>
+              <div class="set-desc">Экранные стрелки и свайпы по полю</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="mobile-toggle">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="set-card set-card-info">
+            <span class="set-icon">⌨️</span>
+            <div class="set-info">
+              <div class="set-title">Клавиатура</div>
+              <div class="set-desc">Стрелки или WASD — движение · Пробел — пауза</div>
+            </div>
+          </div>
+
+          <div class="set-card set-card-info">
+            <span class="set-icon">👆</span>
+            <div class="set-info">
+              <div class="set-title">Сенсор</div>
+              <div class="set-desc">Свайпы по полю или экранные стрелки внизу</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-panel="achievements">
+          <div class="ach-head">
+            <div class="set-icon">🏆</div>
+            <div class="set-info">
+              <div class="set-title">Достижения</div>
+              <div class="set-desc">Открыто <b id="ach-count">0</b> из <b id="ach-total">10</b></div>
+            </div>
+          </div>
+          <ul id="achievements-ul" class="achievements-grid"></ul>
+        </section>
       </div>
     </div>
   </div>

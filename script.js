@@ -71,9 +71,26 @@ function setupGlassSelect(selectEl) {
 }
 
 const skinSel = setupGlassSelect(document.getElementById('skin-select'));
-const voiceSel = setupGlassSelect(document.getElementById('voice-select'));
 
 const VOICE_NAMES = { female: 'Женский', male: 'Мужской' };
+
+function setVoiceSeg(v) {
+  const seg = document.getElementById('voice-seg');
+  if (!seg) return;
+  seg.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.value === v));
+}
+(function initVoiceSeg() {
+  const seg = document.getElementById('voice-seg');
+  if (!seg) return;
+  seg.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    settings.voiceGender = btn.dataset.value;
+    localStorage.setItem('snake-voice-gender', btn.dataset.value);
+    setVoiceSeg(btn.dataset.value);
+    initVoice();
+  });
+})();
 
 function bindGlassSelect(sel, onChange) {
   sel.trigger.addEventListener('click', (e) => {
@@ -92,12 +109,10 @@ function bindGlassSelect(sel, onChange) {
 
 document.addEventListener('click', () => {
   skinSel.close();
-  voiceSel.close();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     skinSel.close();
-    voiceSel.close();
     if (!confirmExit.classList.contains('hidden')) hideConfirmExit();
   }
 });
@@ -322,16 +337,16 @@ const FOOD_TYPES = {
 };
 
 const ACHIEVEMENTS = [
-  { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', check: s => s >= 1 },
-  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', check: s => s >= 10 },
-  { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', check: s => s >= 25 },
-  { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', check: s => s >= 50 },
-  { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', check: s => s >= 100 },
-  { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', check: (s, len) => len >= 10 },
-  { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', check: (s, len) => len >= 20 },
-  { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', check: (s, len, ev) => ev && ev.type === 'golden' },
-  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', check: (s, len, ev) => ev && ev.type === 'race_win' },
-  { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', check: (s, len, ev) => ev && ev.type === 'survive' }
+  { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', icon: '🍎', check: s => s >= 1 },
+  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', icon: '🔟', check: s => s >= 10 },
+  { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', icon: '🎯', check: s => s >= 25 },
+  { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', icon: '🏆', check: s => s >= 50 },
+  { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', icon: '👑', check: s => s >= 100 },
+  { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', icon: '📏', check: (s, len) => len >= 10 },
+  { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', icon: '🐍', check: (s, len) => len >= 20 },
+  { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', icon: '🌟', check: (s, len, ev) => ev && ev.type === 'golden' },
+  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', icon: '🏁', check: (s, len, ev) => ev && ev.type === 'race_win' },
+  { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', icon: '⏱️', check: (s, len, ev) => ev && ev.type === 'survive' }
 ];
 
 let unlockedAchievements = JSON.parse(localStorage.getItem('snake-achievements') || '[]');
@@ -1238,13 +1253,33 @@ function bump(el) {
 
 function renderAchievements() {
   achUl.innerHTML = '';
+  let unlockedCount = 0;
   for (const ach of ACHIEVEMENTS) {
-    const li = document.createElement('li');
     const unlocked = unlockedAchievements.includes(ach.id);
-    li.textContent = (unlocked ? '✅ ' : '🔒 ') + ach.name + ' — ' + ach.desc;
-    if (!unlocked) li.classList.add('locked');
+    if (unlocked) unlockedCount++;
+    const li = document.createElement('li');
+    li.className = 'ach-card ' + (unlocked ? 'unlocked' : 'locked');
+    const icon = document.createElement('span');
+    icon.className = 'ach-icon';
+    icon.textContent = unlocked ? (ach.icon || '🏆') : '🔒';
+    const body = document.createElement('div');
+    body.className = 'ach-body';
+    const name = document.createElement('div');
+    name.className = 'ach-name';
+    name.textContent = ach.name;
+    const desc = document.createElement('div');
+    desc.className = 'ach-desc';
+    desc.textContent = ach.desc;
+    body.appendChild(name);
+    body.appendChild(desc);
+    li.appendChild(icon);
+    li.appendChild(body);
     achUl.appendChild(li);
   }
+  const achCountEl = document.getElementById('ach-count');
+  const achTotalEl = document.getElementById('ach-total');
+  if (achCountEl) achCountEl.textContent = unlockedCount;
+  if (achTotalEl) achTotalEl.textContent = ACHIEVEMENTS.length;
 }
 
 function togglePause() {
@@ -1421,12 +1456,17 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) closeSettingsModal();
 });
 
-bindGlassSelect(skinSel, (v) => { if (isSkinOwned(v)) equipSkin(v); });
-bindGlassSelect(voiceSel, (v) => {
-  settings.voiceGender = v;
-  localStorage.setItem('snake-voice-gender', v);
-  initVoice();
+// Вкладки настроек
+const settingsTabs = document.querySelectorAll('.settings-tab');
+const settingsPanels = document.querySelectorAll('.settings-panel');
+settingsTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    settingsTabs.forEach(t => t.classList.toggle('active', t === tab));
+    settingsPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === tab.dataset.tab));
+  });
 });
+
+bindGlassSelect(skinSel, (v) => { if (isSkinOwned(v)) equipSkin(v); });
 
 // ==================== ВАЛЮТА И МАГАЗИН ====================
 const CAT_NAMES = { all: 'Все', classic: 'Классика', animal: 'Животные', food: 'Еда', space: 'Космос', purple: 'Фиолетовые', blue: 'Синие', red: 'Красные', gold: 'Золотые', legendary: 'Легендарные' };
@@ -1723,7 +1763,7 @@ themeBtn.addEventListener('click', () => {
   applyTheme();
 });
 
-voiceSel.setValue(settings.voiceGender, VOICE_NAMES[settings.voiceGender]);
+setVoiceSeg(settings.voiceGender);
 musicVolInput.value = settings.musicVolume;
 sfxVolInput.value = settings.sfxVolume;
 musicToggle.checked = settings.musicOn;
@@ -1752,6 +1792,9 @@ function updateSliderFill(el) {
   const max = Number(el.max) || 100;
   const pct = ((Number(el.value) - min) / (max - min)) * 100;
   el.style.setProperty('--fill', pct + '%');
+  const card = el.closest('.set-card');
+  const valEl = card ? card.querySelector('.range-val') : null;
+  if (valEl) valEl.textContent = Math.round(pct) + '%';
 }
 [musicVolInput, sfxVolInput].forEach(el => {
   updateSliderFill(el);
