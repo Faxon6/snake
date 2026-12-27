@@ -128,7 +128,7 @@ function getFoodCount() {
 }
 
 // ==================== УСТРОЙСТВО ====================
-let deviceMode = sessionStorage.getItem('snake-device') || null;
+let deviceMode = localStorage.getItem('snake-device') || null;
 
 function applyDeviceMode() {
   document.body.classList.remove('mode-desktop', 'mode-mobile');
@@ -156,7 +156,7 @@ document.querySelectorAll('.device-choice').forEach(ch => {
 deviceContinueBtn.addEventListener('click', () => {
   if (!selectedDevice) return;
   deviceMode = selectedDevice;
-  sessionStorage.setItem('snake-device', deviceMode);
+  localStorage.setItem('snake-device', deviceMode);
   applyDeviceMode();
   deviceScreen.classList.add('hidden');
   mainMenu.classList.remove('hidden');
@@ -165,7 +165,7 @@ deviceContinueBtn.addEventListener('click', () => {
 
 mobileToggle.addEventListener('change', () => {
   deviceMode = mobileToggle.checked ? 'mobile' : 'desktop';
-  sessionStorage.setItem('snake-device', deviceMode);
+  localStorage.setItem('snake-device', deviceMode);
   applyDeviceMode();
 });
 
