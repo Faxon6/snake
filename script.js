@@ -44,7 +44,6 @@ const musicNameEl = document.getElementById('music-name');
 const achToast = document.getElementById('achievement-toast');
 const achUl = document.getElementById('achievements-ul');
 const fieldChoiceGroup = document.getElementById('field-choice-group');
-const hintText = document.getElementById('hint-text');
 const gameContainer = document.querySelector('.game-container');
 const shopBtn = document.getElementById('shop-btn');
 const shopModal = document.getElementById('shop-modal');
@@ -134,11 +133,9 @@ function applyDeviceMode() {
   document.body.classList.remove('mode-desktop', 'mode-mobile');
   if (deviceMode === 'mobile') {
     document.body.classList.add('mode-mobile');
-    hintText.textContent = 'Свайпы по полю или стрелки внизу · ☰ — меню';
     mobileToggle.checked = true;
   } else {
     document.body.classList.add('mode-desktop');
-    hintText.textContent = 'Стрелки / WASD · Пробел — пауза · ☰ — меню';
     mobileToggle.checked = false;
   }
 }
