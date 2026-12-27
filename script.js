@@ -351,7 +351,7 @@ const FOOD_TYPES = {
 
 const ACHIEVEMENTS = [
   { id: 'first', name: 'Первый шаг', desc: 'Съешь первое яблоко', icon: 'apple', check: s => s >= 1 },
-  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', icon: 'star', check: s => s >= 10 },
+  { id: 'score10', name: 'Десятка', desc: 'Набери 10 очков', icon: 'keycap-10', check: s => s >= 10 },
   { id: 'score25', name: 'Четверть сотни', desc: 'Набери 25 очков', icon: 'target', check: s => s >= 25 },
   { id: 'score50', name: 'Полтинник', desc: 'Набери 50 очков', icon: 'trophy', check: s => s >= 50 },
   { id: 'score100', name: 'Центурион', desc: 'Набери 100 очков', icon: 'crown', check: s => s >= 100 },
