@@ -609,11 +609,59 @@ function pickFoodType() {
   return 'apple';
 }
 
+function getCanvasButtonRects() {
+  const cRect = canvas.getBoundingClientRect();
+  if (!cRect.width || !cRect.height) return [];
+  const sx = CANVAS_W / cRect.width;
+  const sy = CANVAS_H / cRect.height;
+  const rects = [];
+  for (const btn of [pauseBtn, wallsBtn]) {
+    const r = btn.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    rects.push({
+      left: (r.left - cRect.left) * sx - 2,
+      top: (r.top - cRect.top) * sy - 2,
+      right: (r.right - cRect.left) * sx + 2,
+      bottom: (r.bottom - cRect.top) * sy + 2
+    });
+  }
+  return rects;
+}
+
+function isCellUnderButtons(x, y, zones) {
+  const rects = zones || getCanvasButtonRects();
+  if (!rects.length) return false;
+  const left = wx(x), top = wy(y);
+  const right = left + CELL, bottom = top + CELL;
+  for (const r of rects) {
+    if (left < r.right && right > r.left && top < r.bottom && bottom > r.top) return true;
+  }
+  return false;
+}
+
 function isCellFree(x, y) {
   if (snake.some(seg => seg.x === x && seg.y === y)) return false;
   if (aiSnake && aiSnake.some(seg => seg.x === x && seg.y === y)) return false;
   if (foods.some(f => f.x === x && f.y === y)) return false;
+  if (isCellUnderButtons(x, y)) return false;
   return true;
+}
+
+function relocateFoodsUnderButtons() {
+  if (!foods || foods.length === 0) return;
+  const zones = getCanvasButtonRects();
+  if (!zones.length) return;
+  for (const f of foods) {
+    if (!isCellUnderButtons(f.x, f.y, zones)) continue;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const nx = Math.floor(Math.random() * worldCols);
+      const ny = Math.floor(Math.random() * worldRows);
+      if (nx === f.x && ny === f.y) continue;
+      if (!isCellFree(nx, ny)) continue;
+      f.x = nx; f.y = ny;
+      break;
+    }
+  }
 }
 
 function createFood() {
@@ -928,6 +976,7 @@ function renderLoop(now) {
   if (started && !paused && !gameOver) tickProgress = Math.min(1, (now - lastTickTime) / gameSpeed);
   else tickProgress = 1;
   if (snake) updateCamera(false);
+  relocateFoodsUnderButtons();
   updateParticles(dt);
   draw(tickProgress);
   animationId = requestAnimationFrame(renderLoop);
