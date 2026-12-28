@@ -7,8 +7,6 @@ const lengthEl = document.getElementById('length');
 const applesEl = document.getElementById('apples');
 const comboEl = document.getElementById('combo-el');
 const comboMultEl = document.getElementById('combo-mult');
-const aiScoreWrap = document.getElementById('ai-score-wrap');
-const aiScoreEl = document.getElementById('ai-score');
 const earnedCoinsEl = document.getElementById('earned-coins');
 const gameOverEl = document.getElementById('game-over');
 const gameOverTitle = document.getElementById('game-over-title');
@@ -42,7 +40,6 @@ const customMusicInput = document.getElementById('custom-music');
 const musicNameEl = document.getElementById('music-name');
 const achToast = document.getElementById('achievement-toast');
 const achUl = document.getElementById('achievements-ul');
-const fieldChoiceGroup = document.getElementById('field-choice-group');
 const gameContainer = document.querySelector('.game-container');
 const shopBtn = document.getElementById('shop-btn');
 const shopModal = document.getElementById('shop-modal');
@@ -135,7 +132,6 @@ document.addEventListener('keydown', (e) => {
 const CELL = 20;
 const CANVAS_W = 400;
 const CANVAS_H = 400;
-const RACE_TARGET = 20;
 const COMBO_WINDOW = 6000;
 const CONTINUE_COST = 20;
 const DAILY_BONUS = 10;
@@ -189,17 +185,11 @@ mobileToggle.addEventListener('change', () => {
 let worldCols = 20;
 let worldRows = 20;
 let fieldSize = sessionStorage.getItem('snake-field') || 'small';
-let gameMode = sessionStorage.getItem('snake-mode') || 'normal';
+let gameMode = sessionStorage.getItem('snake-mode') === 'relaxed' ? 'relaxed' : 'normal';
 
 let snake;
-let aiSnake;
 let direction;
 let nextDirection;
-let aiDirection;
-let aiNextDirection;
-let aiScore;
-let aiAlive;
-let aiThinkTimer = 0;
 
 let foods = [];
 let score;
@@ -217,7 +207,6 @@ let loopId;
 let lastTickTime = 0;
 let tickProgress = 0;
 let prevSnake = null;
-let prevAiSnake = null;
 let particles = [];
 let animationId = null;
 let lastFrameTime = 0;
@@ -446,11 +435,6 @@ function saveGameState() {
       direction: { ...direction }, nextDirection: { ...nextDirection },
       foods: foods.map(f => ({ x: f.x, y: f.y, type: f.type, spawnTime: f.spawnTime, expireTime: f.expireTime })),
       score, applesEaten, combo, comboMultiplier, comboTimeLeft, wrapWalls, continueUsed,
-      aiSnake: aiSnake ? aiSnake.map(s => ({ x: s.x, y: s.y })) : null,
-      prevAiSnake: prevAiSnake ? prevAiSnake.map(s => ({ x: s.x, y: s.y })) : null,
-      aiDirection: aiDirection ? { ...aiDirection } : null,
-      aiNextDirection: aiNextDirection ? { ...aiNextDirection } : null,
-      aiScore, aiAlive, aiThinkTimer,
       cameraX, cameraY, paused
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -460,7 +444,7 @@ function loadSavedGame() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
   if (!s || s.v !== 1 || !Array.isArray(s.snake) || s.snake.length === 0 || !Array.isArray(s.foods)) return null;
-  if (typeof s.score !== 'number' || (s.gameMode !== 'normal' && s.gameMode !== 'race')) return null;
+  if (typeof s.score !== 'number' || (s.gameMode !== 'normal' && s.gameMode !== 'relaxed')) return null;
   return s;
 }
 function updateContinueBtn() {
@@ -477,15 +461,14 @@ function resumeSavedGame() {
   const s = loadSavedGame();
   if (!s) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  gameMode = s.gameMode === 'race' ? 'race' : 'normal';
+  gameMode = s.gameMode === 'relaxed' ? 'relaxed' : 'normal';
   fieldSize = s.fieldSize === 'large' ? 'large' : 'small';
   gameSpeed = [70, 120, 200].includes(s.gameSpeed) ? s.gameSpeed : 120;
   sessionStorage.setItem('snake-mode', gameMode);
   sessionStorage.setItem('snake-field', fieldSize);
-  modeChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.mode === gameMode));
+  showModeChoice();
   fieldChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.size === fieldSize));
   document.querySelectorAll('.speed-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === gameSpeed));
-  updateModeUI();
   setupCanvasDPR();
   worldCols = s.worldCols || (fieldSize === 'large' ? 63 : 20);
   worldRows = s.worldRows || (fieldSize === 'large' ? 63 : 20);
@@ -493,28 +476,18 @@ function resumeSavedGame() {
   prevSnake = (s.prevSnake && s.prevSnake.length === snake.length) ? s.prevSnake.map(p => ({ ...p })) : snake.map(p => ({ ...p }));
   direction = s.direction && typeof s.direction.x === 'number' ? { ...s.direction } : { x: 1, y: 0 };
   nextDirection = s.nextDirection && typeof s.nextDirection.x === 'number' ? { ...s.nextDirection } : { ...direction };
-  foods = (s.foods || []).map(f => ({ ...f }));
+  foods = (s.foods || []).map(f => ({
+    ...f,
+    spawnTime: typeof f.spawnTime === 'number' ? f.spawnTime : Date.now(),
+    expireTime: f.expireTime == null ? Infinity : f.expireTime
+  }));
   score = Number(s.score) || 0;
   applesEaten = Number(s.applesEaten) || 0;
   combo = Number(s.combo) || 0;
   comboMultiplier = Math.min(5, Math.max(1, Number(s.comboMultiplier) || 1));
   comboTimeLeft = Number(s.comboTimeLeft) || 0;
-  wrapWalls = !!s.wrapWalls;
+  wrapWalls = gameMode === 'relaxed' ? true : !!s.wrapWalls;
   continueUsed = !!s.continueUsed;
-  if (gameMode === 'race' && Array.isArray(s.aiSnake) && s.aiSnake.length > 0) {
-    aiSnake = s.aiSnake.map(p => ({ x: p.x, y: p.y }));
-    prevAiSnake = (s.prevAiSnake && s.prevAiSnake.length === aiSnake.length) ? s.prevAiSnake.map(p => ({ ...p })) : aiSnake.map(p => ({ ...p }));
-    aiDirection = s.aiDirection && typeof s.aiDirection.x === 'number' ? { ...s.aiDirection } : { x: 1, y: 0 };
-    aiNextDirection = s.aiNextDirection && typeof s.aiNextDirection.x === 'number' ? { ...s.aiNextDirection } : { ...aiDirection };
-    aiScore = Number(s.aiScore) || 0;
-    aiAlive = !!s.aiAlive;
-    aiThinkTimer = Number(s.aiThinkTimer) || 0;
-    aiScoreWrap.classList.remove('hidden');
-    aiScoreEl.textContent = aiScore;
-  } else {
-    aiSnake = null; prevAiSnake = null; aiAlive = false; aiScore = 0;
-    aiScoreWrap.classList.add('hidden');
-  }
   particles = [];
   stars = [];
   const starCount = fieldSize === 'large' ? 120 : 30;
@@ -525,6 +498,7 @@ function resumeSavedGame() {
   applesEl.textContent = applesEaten;
   lengthEl.textContent = snake.length;
   wallsBtn.classList.toggle('active', wrapWalls);
+  wallsBtn.classList.toggle('hidden', gameMode === 'relaxed');
   gameOver = false;
   gameOverEl.classList.add('hidden');
   pauseScreen.classList.add('hidden');
@@ -560,7 +534,7 @@ function checkDailyBonus() {
 // ==================== ПРОДОЛЖЕНИЕ ЗА МОНЕТЫ ====================
 function renderContinueButton() {
   if (!continueCoinsBtn) return;
-  const show = gameMode !== 'race' && !continueUsed;
+  const show = gameMode === 'normal' && !continueUsed;
   continueCoinsBtn.classList.toggle('hidden', !show);
   if (!show) return;
   if (continueCostEl) continueCostEl.textContent = CONTINUE_COST;
@@ -568,7 +542,7 @@ function renderContinueButton() {
   continueCoinsBtn.title = coins < CONTINUE_COST ? 'Не хватает монет' : '';
 }
 function continueGame() {
-  if (gameMode === 'race' || continueUsed || !gameOver) return;
+  if (gameMode !== 'normal' || continueUsed || !gameOver) return;
   if (coins < CONTINUE_COST) {
     showToast('Не хватает монет', 'coin');
     return;
@@ -698,8 +672,6 @@ function isSkinOwned(id) {
   return ownedSkins.includes(id);
 }
 
-const AI_SKIN = { body: ['#c39bff', '#9b59b6', '#7d3c98'], outline: '#2e0e42', head: ['#d7b3ff', '#9b59b6', '#7d3c98'] };
-
 const APPLE_PATTERN = [
   ['.', '.', '.', '.', 'S', 'S', '.', '.', '.', '.'],
   ['.', '.', '.', '.', 'S', 'S', '.', 'L', 'L', '.'],
@@ -731,11 +703,18 @@ const ACHIEVEMENTS = [
   { id: 'length10', name: 'Длинная змея', desc: 'Достигни длины 10', icon: 'ruler', check: (s, len) => len >= 10 },
   { id: 'length20', name: 'Очень длинная', desc: 'Достигни длины 20', icon: 'snake', check: (s, len) => len >= 20 },
   { id: 'golden', name: 'Золотоискатель', desc: 'Съешь золотое яблоко', icon: 'apple-gold', check: (s, len, ev) => ev && ev.type === 'golden' },
-  { id: 'race_win', name: 'Гонщик', desc: 'Победи ИИ в гонке', icon: 'flag', check: (s, len, ev) => ev && ev.type === 'race_win' },
   { id: 'survivor', name: 'Выживший', desc: 'Продержись 2 минуты', icon: 'stopwatch', check: (s, len, ev) => ev && ev.type === 'survive' }
 ];
 
 let unlockedAchievements = JSON.parse(localStorage.getItem('snake-achievements') || '[]');
+(function migrateAchievements() {
+  const validIds = new Set(ACHIEVEMENTS.map(a => a.id));
+  const filtered = unlockedAchievements.filter(id => validIds.has(id));
+  if (filtered.length !== unlockedAchievements.length) {
+    unlockedAchievements = filtered;
+    localStorage.setItem('snake-achievements', JSON.stringify(unlockedAchievements));
+  }
+})();
 let survivorTimer = null;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -853,28 +832,7 @@ function init() {
   direction = { x: 1, y: 0 };
   nextDirection = { x: 1, y: 0 };
 
-  if (gameMode === 'race') {
-    aiSnake = [
-      { x: startX, y: startY + 5 },
-      { x: startX - 1, y: startY + 5 },
-      { x: startX - 2, y: startY + 5 }
-    ];
-    prevAiSnake = aiSnake.map(s => ({ ...s }));
-    aiDirection = { x: 1, y: 0 };
-    aiNextDirection = { x: 1, y: 0 };
-    aiScore = 0;
-    aiAlive = true;
-    aiThinkTimer = 0;
-    aiScoreWrap.classList.remove('hidden');
-    aiScoreEl.textContent = 0;
-  } else {
-    aiSnake = null;
-    prevAiSnake = null;
-    aiAlive = false;
-    aiScoreWrap.classList.add('hidden');
-  }
-
-  score = 0; gameOver = false; paused = false; wrapWalls = false; started = false;
+  score = 0; gameOver = false; paused = false; wrapWalls = gameMode === 'relaxed'; started = false;
   combo = 0; comboMultiplier = 1; comboTimeLeft = 0; applesEaten = 0; continueUsed = false;
   if (comboEl) comboEl.classList.add('hidden');
   if (comboMultEl) comboMultEl.textContent = '1';
@@ -887,7 +845,8 @@ function init() {
   gameOverEl.classList.add('hidden');
   pauseScreen.classList.add('hidden');
   setIcon(pauseBtn, 'pause');
-  wallsBtn.classList.remove('active');
+  wallsBtn.classList.toggle('hidden', gameMode === 'relaxed');
+  wallsBtn.classList.toggle('active', wrapWalls);
   particles = [];
   foods = [];
 
@@ -977,7 +936,7 @@ function startGame(resumed = false) {
 }
 
 function pickFoodType() {
-  const types = Object.entries(FOOD_TYPES);
+  const types = Object.entries(FOOD_TYPES).filter(([name]) => !(gameMode === 'relaxed' && name === 'rotten'));
   const totalWeight = types.reduce((sum, [, t]) => sum + t.weight, 0);
   let r = Math.random() * totalWeight;
   for (const [name, t] of types) {
@@ -1019,7 +978,6 @@ function isCellUnderButtons(x, y, zones) {
 
 function isCellFree(x, y) {
   if (snake.some(seg => seg.x === x && seg.y === y)) return false;
-  if (aiSnake && aiSnake.some(seg => seg.x === x && seg.y === y)) return false;
   if (foods.some(f => f.x === x && f.y === y)) return false;
   if (isCellUnderButtons(x, y)) return false;
   return true;
@@ -1048,7 +1006,7 @@ function createFood() {
     const y = Math.floor(Math.random() * worldRows);
     if (isCellFree(x, y)) {
       const type = pickFoodType();
-      const lifetime = FOOD_TYPES[type].lifetime;
+      const lifetime = (gameMode === 'relaxed' && type === 'golden') ? Infinity : FOOD_TYPES[type].lifetime;
       return { x, y, type, spawnTime: Date.now(), expireTime: lifetime === Infinity ? Infinity : Date.now() + lifetime };
     }
   }
@@ -1066,29 +1024,6 @@ function fillFoods() {
 function spawnOneFood() {
   const f = createFood();
   if (f) foods.push(f);
-}
-
-function aiChooseDirection() {
-  if (!aiSnake || aiSnake.length === 0) return;
-  const head = aiSnake[0];
-  let best = null, bestDist = Infinity;
-  for (const f of foods) {
-    const d = Math.abs(f.x - head.x) + Math.abs(f.y - head.y);
-    if (d < bestDist) { bestDist = d; best = f; }
-  }
-  const target = best || { x: head.x + aiDirection.x * 5, y: head.y + aiDirection.y * 5 };
-  const candidates = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]
-    .filter(d => !(d.x === -aiDirection.x && d.y === -aiDirection.y));
-  let bestDir = null, bestScore = -Infinity;
-  for (const d of candidates) {
-    const nx = head.x + d.x, ny = head.y + d.y;
-    if (!wrapWalls && (nx < 0 || nx >= worldCols || ny < 0 || ny >= worldRows)) continue;
-    if (aiSnake.some(seg => seg.x === nx && seg.y === ny)) continue;
-    if (snake.some(seg => seg.x === nx && seg.y === ny)) continue;
-    const dist = Math.abs(target.x - nx) + Math.abs(target.y - ny);
-    if (-dist > bestScore) { bestScore = -dist; bestDir = d; }
-  }
-  if (bestDir) aiNextDirection = bestDir;
 }
 
 function updateComboTimerFill() {
@@ -1138,7 +1073,7 @@ function tick() {
   prevSnake = snake.map(s => ({ ...s }));
   const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
 
-  if (wrapWalls) {
+  if (wrapWalls || gameMode === 'relaxed') {
     if (head.x < 0) head.x = worldCols - 1;
     else if (head.x >= worldCols) head.x = 0;
     if (head.y < 0) head.y = worldRows - 1;
@@ -1147,7 +1082,7 @@ function tick() {
     if (head.x < 0 || head.x >= worldCols || head.y < 0 || head.y >= worldRows) return killPlayer();
   }
 
-  if (snake.some(seg => seg.x === head.x && seg.y === head.y)) return killPlayer();
+  if (gameMode !== 'relaxed' && snake.some(seg => seg.x === head.x && seg.y === head.y)) return killPlayer();
 
   snake.unshift(head);
   playStepSound();
@@ -1209,45 +1144,6 @@ function tick() {
     snake.pop();
   }
 
-  if (aiAlive && aiSnake) {
-    aiThinkTimer++;
-    if (aiThinkTimer % 2 === 0) aiChooseDirection();
-    aiDirection = aiNextDirection;
-    prevAiSnake = aiSnake.map(s => ({ ...s }));
-    const aiHead = { x: aiSnake[0].x + aiDirection.x, y: aiSnake[0].y + aiDirection.y };
-
-    if (wrapWalls) {
-      if (aiHead.x < 0) aiHead.x = worldCols - 1;
-      else if (aiHead.x >= worldCols) aiHead.x = 0;
-      if (aiHead.y < 0) aiHead.y = worldRows - 1;
-      else if (aiHead.y >= worldRows) aiHead.y = 0;
-    } else {
-      if (aiHead.x < 0 || aiHead.x >= worldCols || aiHead.y < 0 || aiHead.y >= worldRows) { aiAlive = false; return; }
-    }
-    if (aiSnake.some(seg => seg.x === aiHead.x && seg.y === aiHead.y)) { aiAlive = false; return; }
-    if (snake.some(seg => seg.x === aiHead.x && seg.y === aiHead.y)) { aiAlive = false; return; }
-    aiSnake.unshift(aiHead);
-
-    let aiEatenIdx = -1;
-    for (let i = 0; i < foods.length; i++) {
-      if (foods[i].x === aiHead.x && foods[i].y === aiHead.y) { aiEatenIdx = i; break; }
-    }
-    if (aiEatenIdx !== -1) {
-      const eaten = foods[aiEatenIdx];
-      foods.splice(aiEatenIdx, 1);
-      aiScore += FOOD_TYPES[eaten.type].score;
-      aiScoreEl.textContent = aiScore;
-      spawnParticles(eaten.x, eaten.y, eaten.type);
-      spawnOneFood();
-    } else {
-      aiSnake.pop();
-    }
-
-    if (aiScore >= RACE_TARGET) return endRace(false);
-  }
-
-  if (score >= RACE_TARGET && gameMode === 'race') return endRace(true);
-
   checkAchievements();
   if (snake.length > 0) lengthEl.textContent = snake.length;
 }
@@ -1306,34 +1202,6 @@ function killPlayer() {
     renderContinueButton();
     gameOverEl.classList.remove('hidden');
   }, 1000);
-}
-
-function endRace(win) {
-  if (gameOver) return;
-  gameOver = true;
-  clearSavedGame();
-  saveStats();
-  clearInterval(loopId);
-  if (survivorTimer) clearTimeout(survivorTimer);
-  playSfx(win ? 880 : 200, 0.4, win ? 'sine' : 'sawtooth');
-  if (win) unlockAchievement('race_win', { type: 'race_win' });
-  if (customAudio) customAudio.pause();
-  stopBgMusic();
-  const earned = awardCoins();
-  setTimeout(() => {
-    gameOverTitle.replaceChildren(makeIcon(win ? 'trophy' : 'sad'), document.createTextNode(win ? 'Победа!' : 'Поражение'));
-    finalScoreEl.textContent = score + ' : ' + aiScore;
-    newRecordEl.classList.add('hidden');
-    if (earnedCoinsEl && earned > 0) {
-      earnedCoinsEl.replaceChildren(makeIcon('coin'), document.createTextNode('+' + earned));
-      earnedCoinsEl.classList.remove('hidden');
-    } else if (earnedCoinsEl) {
-      earnedCoinsEl.classList.add('hidden');
-    }
-    if (continueCoinsBtn) continueCoinsBtn.classList.add('hidden');
-    gameOverEl.classList.remove('hidden');
-    if (win) spawnConfetti();
-  }, 1500);
 }
 
 function spawnParticles(gx, gy, type) {
@@ -1416,18 +1284,6 @@ function draw(progress) {
     });
     drawSnakeBody(interp, getSkin(settings.skin));
     drawSnakeHead(interp[0].x, interp[0].y, CELL, direction || { x: 1, y: 0 }, getSkin(settings.skin));
-  }
-
-  if (aiSnake && aiSnake.length > 0 && aiAlive) {
-    const interp = aiSnake.map((seg, i) => {
-      const prev = prevAiSnake && prevAiSnake[i] ? prevAiSnake[i] : seg;
-      let px = prev.x, py = prev.y;
-      if (Math.abs(seg.x - prev.x) > 1) px = seg.x;
-      if (Math.abs(seg.y - prev.y) > 1) py = seg.y;
-      return { x: lerp(px, seg.x, progress), y: lerp(py, seg.y, progress) };
-    });
-    drawSnakeBody(interp, AI_SKIN);
-    drawSnakeHead(interp[0].x, interp[0].y, CELL, aiDirection || { x: 1, y: 0 }, AI_SKIN);
   }
 
   for (const f of foods) {
@@ -1776,6 +1632,7 @@ function togglePause(save = true) {
 }
 
 function toggleWalls() {
+  if (gameMode === 'relaxed') return;
   wrapWalls = !wrapWalls;
   wallsBtn.classList.toggle('active', wrapWalls);
 }
@@ -1850,27 +1707,17 @@ function showMainMenu() {
 }
 
 const modeChoices = document.querySelectorAll('.mode-choice');
+function showModeChoice() {
+  modeChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.mode === gameMode));
+}
 modeChoices.forEach(ch => {
   ch.addEventListener('click', () => {
-    modeChoices.forEach(c => c.classList.remove('active'));
-    ch.classList.add('active');
-    gameMode = ch.dataset.mode;
+    gameMode = ch.dataset.mode === 'relaxed' ? 'relaxed' : 'normal';
     sessionStorage.setItem('snake-mode', gameMode);
-    updateModeUI();
+    showModeChoice();
   });
 });
-modeChoices.forEach(ch => ch.classList.toggle('active', ch.dataset.mode === gameMode));
-
-function updateModeUI() {
-  if (gameMode === 'race') {
-    fieldChoiceGroup.classList.add('hidden');
-    fieldSize = 'small';
-    sessionStorage.setItem('snake-field', 'small');
-  } else {
-    fieldChoiceGroup.classList.remove('hidden');
-  }
-}
-updateModeUI();
+showModeChoice();
 
 const fieldChoices = document.querySelectorAll('#field-choice-group .field-choice');
 fieldChoices.forEach(ch => {

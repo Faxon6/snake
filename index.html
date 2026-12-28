@@ -84,15 +84,6 @@
       <path d="M8.2 20.2h7.6" style="stroke: var(--i1, #f59e0b)"/>
       <path d="M9.6 20.2c0-2.1 1-3.6 2.4-3.6s2.4 1.5 2.4 3.6" style="stroke: var(--i1, #f59e0b)"/>
     </symbol>
-    <symbol id="i-robot" viewBox="0 0 24 24">
-      <rect x="4.8" y="8" width="14.4" height="11" rx="3.4" style="fill: var(--i1, #94a3b8); fill-opacity: .25; stroke: var(--i1, #94a3b8)"/>
-      <path d="M12 8V5.3" style="stroke: var(--i1, #94a3b8)"/>
-      <circle cx="12" cy="3.9" r="1.25" style="fill: #38bdf8; stroke: none"/>
-      <circle cx="9.3" cy="12.5" r="1.15" style="fill: #38bdf8; stroke: none"/>
-      <circle cx="14.7" cy="12.5" r="1.15" style="fill: #38bdf8; stroke: none"/>
-      <path d="M9.2 15.7h5.6" style="stroke: var(--i1, #94a3b8)"/>
-      <path d="M2.9 11.9v3.2M21.1 11.9v3.2" style="stroke: var(--i1, #94a3b8)"/>
-    </symbol>
     <symbol id="i-ruler" viewBox="0 0 24 24">
       <rect x="3" y="8" width="18" height="8" rx="2.2" style="fill: var(--i2, #fbbf24); fill-opacity: .35; stroke: var(--i1, #d97706)"/>
       <path d="M7.2 8v2.8M10.4 8v4.4M13.6 8v2.8M16.8 8v4.4" style="stroke: var(--i1, #d97706)"/>
@@ -132,12 +123,6 @@
       <circle cx="4.2" cy="7.8" r="1.1" style="fill: #38bdf8; stroke: none"/>
       <circle cx="12" cy="5" r="1.3" style="fill: #ef4444; stroke: none"/>
       <circle cx="19.8" cy="7.8" r="1.1" style="fill: #38bdf8; stroke: none"/>
-    </symbol>
-    <symbol id="i-flag" viewBox="0 0 24 24">
-      <path d="M5.5 3.8v17" style="stroke: var(--i1, #64748b)"/>
-      <path d="M5.5 4.8h12v7.2h-12z" style="fill: var(--i2, #ffffff); stroke: var(--i1, #64748b)"/>
-      <path d="M11.5 4.8v7.2M5.5 8.4h12" style="stroke: var(--i3, #1e293b); stroke-width: 1.3"/>
-      <path d="M5.5 4.8h6v3.6h-6zM11.5 8.4h6v3.6h-6z" style="fill: var(--i3, #1e293b); stroke: none"/>
     </symbol>
     <symbol id="i-stopwatch" viewBox="0 0 24 24">
       <circle cx="12" cy="13.6" r="7.4" style="fill: var(--i2, #f8fafc); fill-opacity: .95; stroke: var(--i1, #94a3b8)"/>
@@ -301,10 +286,6 @@
         <span class="hud-label"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg>Рекорд</span>
         <span id="best" class="hud-value">0</span>
       </div>
-      <div id="ai-score-wrap" class="hud-chip hud-ai hidden">
-        <span class="hud-label"><svg class="ico" aria-hidden="true"><use href="#i-robot"></use></svg>ИИ</span>
-        <span id="ai-score" class="hud-value">0</span>
-      </div>
     </div>
     <div class="hud-sub">
       <span class="hud-pill"><svg class="ico" aria-hidden="true"><use href="#i-ruler"></use></svg>Длина <b id="length">3</b></span>
@@ -447,62 +428,65 @@
             <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
 
-          <button class="menu-tile mode-choice" data-mode="race" type="button">
+          <button class="menu-tile mode-choice" data-mode="relaxed" type="button">
             <div class="tile-art">
               <svg viewBox="0 0 260 150" preserveAspectRatio="xMidYMid slice">
                 <defs>
-                  <linearGradient id="mrace-green" x1="0" y1="0" x2="1" y2="1">
+                  <linearGradient id="mrelax-snake" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stop-color="#7de2a3"/>
                     <stop offset="1" stop-color="#22a355"/>
                   </linearGradient>
-                  <linearGradient id="mrace-purple" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stop-color="#d7b3ff"/>
-                    <stop offset="1" stop-color="#8b5cf6"/>
-                  </linearGradient>
-                  <radialGradient id="mrace-glow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0" stop-color="#a855f7" stop-opacity=".35"/>
-                    <stop offset="1" stop-color="#a855f7" stop-opacity="0"/>
+                  <radialGradient id="mrelax-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#38bdf8" stop-opacity=".32"/>
+                    <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
                   </radialGradient>
-                  <pattern id="mrace-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <radialGradient id="mrelax-sun" cx="50%" cy="50%" r="50%">
+                    <stop offset="0" stop-color="#fef3c7" stop-opacity=".9"/>
+                    <stop offset="1" stop-color="#fef3c7" stop-opacity="0"/>
+                  </radialGradient>
+                  <pattern id="mrelax-grid" width="20" height="20" patternUnits="userSpaceOnUse">
                     <path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
                   </pattern>
                 </defs>
-                <rect width="260" height="150" fill="url(#mrace-grid)"/>
-                <ellipse cx="130" cy="75" rx="115" ry="60" fill="url(#mrace-glow)"/>
-                <!-- зелёная змейка (игрок) -->
-                <path d="M22 112 C54 112 54 96 86 96 C116 96 122 118 154 118"
-                      fill="none" stroke="#145a32" stroke-width="20" stroke-linecap="round"/>
-                <path d="M22 112 C54 112 54 96 86 96 C116 96 122 118 154 118"
-                      fill="none" stroke="url(#mrace-green)" stroke-width="14" stroke-linecap="round"/>
-                <circle cx="160" cy="118" r="12" fill="#145a32"/>
-                <circle cx="160" cy="118" r="9" fill="#4ade80"/>
-                <circle cx="163" cy="115" r="2.6" fill="#fff"/>
-                <circle cx="164" cy="115" r="1.3" fill="#111"/>
-                <!-- фиолетовая змейка (ИИ) -->
-                <path d="M22 46 C54 46 54 34 86 34 C116 34 122 56 152 56"
-                      fill="none" stroke="#2e0e42" stroke-width="20" stroke-linecap="round"/>
-                <path d="M22 46 C54 46 54 34 86 34 C116 34 122 56 152 56"
-                      fill="none" stroke="url(#mrace-purple)" stroke-width="14" stroke-linecap="round"/>
-                <circle cx="158" cy="56" r="12" fill="#2e0e42"/>
-                <circle cx="158" cy="56" r="9" fill="#c39bff"/>
-                <circle cx="161" cy="53" r="2.6" fill="#fff"/>
-                <circle cx="162" cy="53" r="1.3" fill="#111"/>
-                <!-- финишный флажок -->
-                <g class="tile-float">
-                  <rect x="214" y="44" width="4" height="66" rx="2" fill="#e2e8f0"/>
-                  <path d="M218 46 h30 v18 h-30 z" fill="#f8fafc"/>
-                  <path d="M218 46 h10 v6 h-10 z M228 52 h10 v6 h-10 z M218 58 h10 v6 h-10 z" fill="#1e293b"/>
-                  <circle cx="216" cy="42" r="4" fill="#feca57"/>
-                </g>
+                <rect width="260" height="150" fill="url(#mrelax-grid)"/>
+                <ellipse cx="130" cy="82" rx="118" ry="62" fill="url(#mrelax-glow)"/>
+                <circle cx="212" cy="32" r="30" fill="url(#mrelax-sun)"/>
+                <circle cx="212" cy="32" r="13" fill="#fde68a"/>
                 <g fill="#feca57" class="tile-twinkle">
-                  <circle cx="190" cy="96" r="2"/>
-                  <circle cx="44" cy="86" r="1.5"/>
+                  <circle cx="64" cy="30" r="2"/>
+                  <circle cx="108" cy="24" r="1.5"/>
+                  <circle cx="170" cy="46" r="1.5"/>
+                  <circle cx="34" cy="64" r="1.5"/>
+                </g>
+                <!-- змейка проходит сквозь стену: хвост уходит за левый край, голова въезжает слева справа -->
+                <path d="M-14 104 C16 104 26 82 58 82 C88 82 96 108 124 108"
+                      fill="none" stroke="#145a32" stroke-width="20" stroke-linecap="round"/>
+                <path d="M-14 104 C16 104 26 82 58 82 C88 82 96 108 124 108"
+                      fill="none" stroke="url(#mrelax-snake)" stroke-width="14" stroke-linecap="round"/>
+                <path d="M262 58 C232 58 224 78 196 78"
+                      fill="none" stroke="#145a32" stroke-width="20" stroke-linecap="round"/>
+                <path d="M262 58 C232 58 224 78 196 78"
+                      fill="none" stroke="url(#mrelax-snake)" stroke-width="14" stroke-linecap="round"/>
+                <circle cx="134" cy="108" r="12" fill="#145a32"/>
+                <circle cx="134" cy="108" r="9" fill="#4ade80"/>
+                <circle cx="137" cy="105" r="2.6" fill="#fff"/>
+                <circle cx="138" cy="105" r="1.3" fill="#111"/>
+                <circle cx="184" cy="78" r="12" fill="#145a32"/>
+                <circle cx="184" cy="78" r="9" fill="#4ade80"/>
+                <circle cx="187" cy="75" r="2.6" fill="#fff"/>
+                <circle cx="188" cy="75" r="1.3" fill="#111"/>
+                <!-- золотое яблоко (не исчезает) -->
+                <g class="tile-float">
+                  <circle cx="72" cy="112" r="13" fill="#f59e0b"/>
+                  <circle cx="68" cy="108" r="3" fill="#fde68a" opacity=".9"/>
+                  <path d="M72 100 q6 -8 12 -6 q-4 7 -12 6" fill="#7cb342"/>
+                  <rect x="70.5" y="96" width="3" height="6" rx="1.5" fill="#6d4c41"/>
                 </g>
               </svg>
             </div>
             <div class="tile-info">
-              <div class="tile-name">Гонка с ИИ</div>
-              <div class="tile-desc">Кто первый наберёт 20 очков</div>
+              <div class="tile-name">Расслабленный</div>
+              <div class="tile-desc">Сквозь стены и хвост, без гнилых яблок</div>
             </div>
             <span class="tile-check"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg></span>
           </button>
@@ -744,7 +728,7 @@
             <div class="set-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></div>
             <div class="set-info">
               <div class="set-title">Достижения</div>
-              <div class="set-desc">Открыто <b id="ach-count">0</b> из <b id="ach-total">10</b></div>
+              <div class="set-desc">Открыто <b id="ach-count">0</b> из <b id="ach-total">9</b></div>
             </div>
           </div>
           <ul id="achievements-ul" class="achievements-grid"></ul>
@@ -786,7 +770,7 @@
             </li>
             <li class="stat-card">
               <span class="stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
-              <span class="stat-num stat-small" id="stat-achievements">0 / 10</span>
+              <span class="stat-num stat-small" id="stat-achievements">0 / 9</span>
               <span class="stat-label">Достижения</span>
             </li>
           </ul>
