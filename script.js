@@ -1006,7 +1006,7 @@ function createFood() {
     const y = Math.floor(Math.random() * worldRows);
     if (isCellFree(x, y)) {
       const type = pickFoodType();
-      const lifetime = (gameMode === 'relaxed' && (type === 'golden' || type === 'teleport')) ? Infinity : FOOD_TYPES[type].lifetime;
+      const lifetime = gameMode === 'relaxed' ? Infinity : FOOD_TYPES[type].lifetime;
       return { x, y, type, spawnTime: Date.now(), expireTime: lifetime === Infinity ? Infinity : Date.now() + lifetime };
     }
   }
